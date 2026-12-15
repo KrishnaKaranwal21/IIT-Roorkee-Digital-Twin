@@ -1,5 +1,7 @@
 # Sheet 8 Walk
 
+**Live:** https://krishnakaranwal21.github.io/IIT-Roorkee-Digital-Twin/
+
 A third-person walk-around of the surveyed roads around the Electrical Engineering Department (R02-a, R03-c, R10-a).
 
 ## Start
@@ -60,7 +62,14 @@ index.html, style.css, game.js   the walk-around (three.js)
 assets/           world.json, sheet8_twin.glb, pano/, thumbs/  (~45 MB, generated)
 ```
 
-## Deployment (Vercel)
+## Deployment (GitHub Pages)
+The live site is served from the `gh-pages` branch. To publish changes, commit to `main`, then:
+```bash
+git push origin main && git push origin main:gh-pages
+```
+It updates within about a minute. The site is fully static, with no build step.
+
+## Deployment (Vercel, alternative)
 The site is fully static: `index.html` at the repo root, with no build step. Vercel serves it as-is.
 On Vercel, import this GitHub repo and keep the defaults (Framework Preset: **Other**, no build command, output directory = root). Every push to `main` redeploys.
 `serve.py`, `build_assets.py` and `fetch_osm.py` are local tools only; Vercel ignores them.
