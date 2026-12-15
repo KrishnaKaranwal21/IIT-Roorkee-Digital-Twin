@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sheet 8 Walk</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+             "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="hud" hidden>
+  <div id="location" aria-live="polite"></div>
+  <div id="compass"></div>
+  <canvas id="minimap" width="220" height="220" aria-label="Minimap"></canvas>
+  <div id="prompt" hidden></div>
+  <div id="keys">WASD move · Shift run · Space jump · drag to look · scroll zoom · E photo · M map · H help</div>
+  <div id="attrib"></div>
+</div>
+
+<div id="tip" hidden></div>
+
+<div id="photo" hidden>
+  <div id="photo-panel">
+    <div class="ph-head"><span id="ph-title"></span><span id="ph-status" class="badge"></span></div>
+    <div id="ph-sub"></div>
+    <img id="ph-thumb" alt="Identity photo of the tree" hidden>
+    <div id="ph-facts"></div>
+    <div class="ph-keys">Drag or arrow keys to look · scroll to zoom · <b>Esc</b> or <b>E</b> to walk again</div>
+  </div>
+  <div id="ph-loading">Loading the real 360° photo…</div>
+</div>
+
+<div id="start">
+  <div class="card">
+    <h1>Sheet 8 Walk</h1>
+    <p class="sub">Walk the roads around the Electrical Engineering Department</p>
+    <ul>
+      <li><b>W A S D</b> or arrows to walk, <b>Shift</b> to run, <b>Space</b> to jump</li>
+      <li><b>Drag</b> to turn the camera, <b>scroll</b> to zoom</li>
+      <li><b>Point at</b> a road, lamp or tree to see everything known about it</li>
+      <li>Walk onto a <span class="glow">glowing ring</span> and press <b>E</b> to stand inside the real 360° photo taken there</li>
+    </ul>
+    <p class="note">The ground is real satellite imagery; roads, lamps and trees are the surveyed model; buildings are
+      OpenStreetMap outlines (heights from storeys where tagged, otherwise a default). The 360° photos
+      were taken 15–25 m apart and barely overlap, so they can’t be stitched into one 3D world. Each one is shown where it was taken.</p>
+    <button id="go" disabled>Loading…</button>
+  </div>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

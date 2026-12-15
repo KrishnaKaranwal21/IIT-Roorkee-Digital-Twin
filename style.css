@@ -1,0 +1,56 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #9fb6c9;
+  font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #fff; }
+#game { position: fixed; inset: 0; }
+#game canvas { display: block; }
+.badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: #ffffff26; text-transform: uppercase; letter-spacing: .04em; }
+.badge.verified { background: #1e8e4e; } .badge.unverified { background: #6b7280; }
+.badge.mismatch { background: #c62828; } .badge.excluded { background: #555; }
+
+/* HUD */
+#hud > * { position: fixed; pointer-events: none; text-shadow: 0 1px 3px #000a; }
+#location { top: 14px; left: 50%; transform: translateX(-50%); background: #0e1520c4; padding: 7px 14px; border-radius: 8px;
+  font-weight: 600; white-space: nowrap; text-shadow: none; }
+#location .dim { color: #b9c3cf; font-weight: 400; }
+#compass { top: 52px; left: 50%; transform: translateX(-50%); font-size: 12px; color: #e8eef5; }
+#minimap { top: 14px; right: 14px; border-radius: 12px; background: #0e1520b0; box-shadow: 0 2px 10px #0006; }
+#prompt { bottom: 70px; left: 50%; transform: translateX(-50%); background: #00bcd4; color: #002a30; font-weight: 700;
+  padding: 8px 16px; border-radius: 8px; text-shadow: none; }
+#keys { bottom: 14px; left: 14px; font-size: 12px; background: #0e1520a0; padding: 6px 10px; border-radius: 6px; text-shadow: none; }
+#attrib { bottom: 14px; right: 14px; font-size: 10px; color: #e0e0e0; }
+
+/* hover tooltip */
+#tip { position: fixed; z-index: 20; max-width: 360px; background: #0e1520ee; border: 1px solid #ffffff22; border-radius: 10px;
+  padding: 10px 12px; pointer-events: none; box-shadow: 0 6px 24px #0008; font-size: 13px; }
+#tip h3 { margin: 0 0 2px; font-size: 15px; display: flex; gap: 8px; align-items: center; }
+#tip .kind { color: #9fb0c3; font-size: 12px; margin-bottom: 6px; }
+#tip table { border-collapse: collapse; width: 100%; }
+#tip td { padding: 2px 0; vertical-align: top; }
+#tip td:first-child { color: #9fb0c3; padding-right: 10px; white-space: nowrap; }
+#tip img { display: block; max-height: 120px; border-radius: 6px; margin-top: 6px; }
+#tip .hint { margin-top: 6px; color: #7fe3f0; font-size: 12px; }
+
+/* photo mode */
+#photo { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+#photo-panel { position: absolute; left: 16px; top: 16px; width: 330px; background: #0e1520e6; border-radius: 12px; padding: 12px 14px;
+  pointer-events: auto; box-shadow: 0 6px 24px #0008; }
+.ph-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+#ph-sub { color: #9fb0c3; font-size: 12px; margin: 4px 0 8px; }
+#ph-thumb { max-height: 150px; border-radius: 6px; margin-bottom: 8px; }
+#ph-facts { font-size: 12px; color: #dfe6ee; }
+#ph-facts div { padding: 2px 0; border-bottom: 1px solid #ffffff14; }
+.ph-keys { margin-top: 10px; font-size: 12px; color: #9fb0c3; }
+#ph-loading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #0e1520d0; padding: 10px 16px; border-radius: 8px; }
+
+/* start screen */
+#start { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: radial-gradient(ellipse at center, #0e1520aa, #0e1520ee); }
+#start .card { width: min(560px, 92vw); background: #121b28; border: 1px solid #ffffff1a; border-radius: 16px; padding: 28px 30px; box-shadow: 0 20px 60px #000a; }
+#start h1 { margin: 0; font-size: 34px; letter-spacing: -.01em; }
+#start .sub { margin: 4px 0 16px; color: #9fb0c3; }
+#start ul { padding-left: 18px; margin: 0 0 14px; line-height: 1.8; }
+#start .note { color: #9fb0c3; font-size: 12px; border-left: 3px solid #00bcd4; padding-left: 10px; }
+#start .glow { color: #4ee6f7; font-weight: 600; }
+#go { margin-top: 10px; width: 100%; padding: 12px; font: inherit; font-weight: 700; font-size: 16px; border: 0; border-radius: 10px;
+  background: #00bcd4; color: #002a30; cursor: pointer; }
+#go:disabled { background: #37474f; color: #9fb0c3; cursor: default; }
