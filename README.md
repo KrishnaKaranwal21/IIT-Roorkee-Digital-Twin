@@ -1,0 +1,66 @@
+# Sheet 8 Walk
+
+A third-person walk-around of the surveyed roads around the Electrical Engineering Department (R02-a, R03-c, R10-a).
+
+## Start
+```bash
+cd "/Users/user47/Documents/Projects/Digital Twin/sheet8_walk" && python3 serve.py
+```
+This opens http://127.0.0.1:8780/. Ctrl+C stops it. No install is needed: the server uses only Python's standard library. The browser loads three.js and the satellite tiles from the internet.
+
+## Controls
+| | |
+|---|---|
+| W A S D / arrows | walk (relative to the camera) |
+| Shift | run |
+| Space | jump |
+| drag | turn the camera |
+| scroll | zoom |
+| point at a road, lamp, tree, building or ring | everything known about it |
+| E on a glowing ring | stand inside the real 360° photo taken there |
+| E / Esc | back to walking |
+| M | minimap zoom |
+| H | hide the key help |
+
+## What is real and what is modelled
+- **Ground:** real satellite imagery (Esri World Imagery), stitched from map tiles at load time. The detailed tiles cover about ±220 m around the site, and coarser tiles reach about ±1.4 km. Each tile's corners are converted exactly into the twin's metre grid.
+- **Roads, lamps, trees, signs:** the surveyed parametric twin from `../sheet8_twin` (`outputs/stage6/sheet8_twin.glb`). Lamp and tree sizes are defaults, not measurements.
+- **The real 360° photos** are glowing rings where they were taken.
+  - Road views sit at the junction centres.
+  - Lamp and tree photos sit beside their object. Their exact capture spot is approximate, because the photos have no GPS.
+  - Verified objects open facing the object.
+- **Why the photos aren't one stitched 3D world:** they were taken 15–25 m apart, with no GPS or compass heading. Only 2 of 106 photo pairs share enough detail to be matched (`../sheet8_twin/outputs/stage4/overlap_report.md`). Each photo is therefore shown on its own, where it was taken. A reconstruction would need photos every 3–5 m along the road, or drone imagery.
+- **Buildings** are OpenStreetMap outlines (117 within ±400 m), extruded with a window pattern scaled to real storeys.
+  - **Heights:** from OSM storeys where tagged (20 buildings, 3.5 m per storey); everything else uses a default (10.5 m, 7 m for houses), labelled "default, not measured".
+  - **The survey wins over OSM:** 4 outlines that ran into the surveyed roads are trimmed back to 0.5 m from the road edge.
+  - **OSM limits:** some outlines cover whole compounds without their courtyards (e.g. the Mechanical Department), so they render as one block.
+  - You can't walk through walls.
+
+## Hover details
+- **Road:** where you're pointing (band, distance from the junction, left/right offset); the survey direction; length; cross-section; what's beside the road on each side (from the PDF); its lamps and pole numbers; which lamps are verified; its trees and exclusions; and how many photos lie along it.
+- **Lamp or tree:** ID, status, pole number, position (along, side, offset), the source and uncertainty of that position, the verification evidence, the roadside reason, and the tree's identity photo.
+
+## Rebuilding after the twin changes
+```bash
+../sheet8_twin/.venv/bin/python build_assets.py
+```
+This copies the GLB, the 4096×2048 photo working copies and the tree photos into `assets/`, and writes `assets/world.json`. It only reads from `../sheet8_twin` and never modifies it or the photo folders.
+
+To refresh the buildings from OpenStreetMap (sends only the site's bounding box to a public Overpass server):
+```bash
+../sheet8_twin/.venv/bin/python fetch_osm.py
+```
+
+## Files
+```
+serve.py          local server (stdlib only)
+fetch_osm.py      downloads building outlines (OpenStreetMap, Overpass API) into assets/osm_buildings.json
+build_assets.py   gathers assets from ../sheet8_twin (needs its venv for pyproj/yaml)
+index.html, style.css, game.js   the walk-around (three.js)
+assets/           world.json, sheet8_twin.glb, pano/, thumbs/  (~45 MB, generated)
+```
+
+## Deployment (Vercel)
+The site is fully static: `index.html` at the repo root, with no build step. Vercel serves it as-is.
+On Vercel, import this GitHub repo and keep the defaults (Framework Preset: **Other**, no build command, output directory = root). Every push to `main` redeploys.
+`serve.py`, `build_assets.py` and `fetch_osm.py` are local tools only; Vercel ignores them.
