@@ -14,7 +14,16 @@ const world = new Photo3D(renderer, ...await Promise.all(['p3d', 'morph'].map(as
 
 // ---- ground follows the real camera heights
 const cams = S.cameras;
-const lateral = (x, z) => Math.min(...S.roads.map(r => { const [a, b] = [r.pts[0], r.pts.at(-1)], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); }));   // distance from the photo line
+const lateral = (x, z) => Math.min(...segs.map(([a, b]) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); }));   // distance from the photo line
+const segs = [];      // where he walks: along the photo spots of all three roads (they also cut the two corners); filled below
+let bend = 0;      // at a corner: which way round he is going (1 or -1)
+function follow(x, z, mx, mz) {      // at a corner: the direction to go on in, along the photo spots; else null
+  const q = onRail(x, z), at = q.L.at[q.i] + q.w * q.t, c = corners.find(c => Math.abs(at - c.at) < c.half + 1.3); if (!c) { bend = 0; return null; }
+  const a = railPoint(q.L, at - 2), b = railPoint(q.L, at + 2), k = (mx * (b.x - a.x) + mz * (b.z - a.z)) / Math.hypot(b.x - a.x, b.z - a.z); if (Math.abs(k) > .35) bend = Math.sign(k); if (!bend) return null;
+  const t = railPoint(q.L, at + bend * 3), l = Math.hypot(t.x - x, t.z - z); return [(t.x - x) / l, (t.z - z) / l]; }
+function onRoad(x, z, most) {      // the nearest place not more than `most` from the middle of the road
+  let b = null; for (const [p, q] of segs) { const dx = q[0] - p[0], dz = q[1] - p[1], t = clamp(((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz), 0, 1), cx = p[0] + dx * t, cz = p[1] + dz * t, d = Math.hypot(x - cx, z - cz); if (!b || d < b.d) b = { d, cx, cz }; }
+  const k = b.d > most ? most / b.d : 1; return [b.cx + (x - b.cx) * k, b.cz + (z - b.cz) * k]; }
 function ground(x, z) { let a = 0, w = 0; for (const c of cams) { const k = 1 / (1e-3 + ((c.x - x) ** 2 + (c.z - z) ** 2) ** 2); a += k * c.ground; w += k; } return a / w; }
 
 // ---- walker
@@ -117,6 +126,8 @@ let last = performance.now(), lastPick = 0;
 // ---- the line through all photo spots: looking across the road, the camera (and the walker in front of it) moves along it
 const lines = [(() => { const n = s => +s.id.match(/_R(\d+)/)[1], road = (r, up) => world.shots.filter(s => s.id.startsWith(r + '_')).sort((a, b) => up * (n(a) - n(b))), l = [...road('R02A', 1), ...road('R10A', 1), ...road('R13A', -1)].map(s => s.c), at = [0];      // one line through all three roads, so that nothing jumps at the corners
   for (let i = 1; i < l.length; i++) at.push(at[i - 1] + Math.hypot(l[i].x - l[i - 1].x, l[i].z - l[i - 1].z)); return { l, at }; })()];
+const corners = lines[0].l.slice(1).flatMap((b, i) => { const L = lines[0], a = L.l[i], n = p => world.shots.find(s => s.c === p).id.slice(0, 4); segs.push([[a.x, a.z], [b.x, b.z]]); if (n(a) === n(b)) return []; return [{ at: (L.at[i] + L.at[i + 1]) / 2, half: (L.at[i + 1] - L.at[i]) / 2 }]; });
+{ const l = lines[0].l, end = (id, p) => { const r = S.roads.find(r => r.id === id).pts[0]; segs.push([r, [p.x, p.z]]); }; end('R02A', l[0]); end('R13A', l.at(-1)); }      // and on to the two open ends
 const man = { x: P.x, z: P.z, y: null, tx: P.x, tz: P.z, v: 0, h: P.h, sw: 0 };
 const mv = new THREE.Vector3();
 function moveMan(dt, go) {      // he walks to where he belongs, on the ground the picture shows; the steps fit the distance he really covers, so the feet do not slide
@@ -153,9 +164,11 @@ const tick = now => {
   if (photo) { camera.position.set(0, 0, 0); camera.lookAt(-Math.sin(look.y) * Math.cos(look.p), -Math.sin(look.p) , -Math.cos(look.y) * Math.cos(look.p)); renderer.autoClear = true; renderer.render(pScene, camera); return; }
   const w0 = [-Math.sin(cam.yaw), -Math.cos(cam.yaw)], f = front ? [-w0[0], -w0[1]] : w0, k = (a, b) => keys.has(a) || keys.has(b), fw = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown'), sd = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft');
   const mx = w0[0] * fw - w0[1] * sd, mz = w0[1] * fw + w0[0] * sd, go = fw || sd; P.v += ((go ? (k('ShiftLeft', 'ShiftRight') ? 5 : 1.6) : 0) - P.v) * Math.min(1, dt * 8);
+  const t = go && fw && !drag ? follow(P.x, P.z, mx / Math.hypot(mx, mz), mz / Math.hypot(mx, mz)) : (bend = 0, null);
+  if (t) { let d = Math.atan2(t[0], t[1]) - Math.atan2(mx, mz); d = Math.atan2(Math.sin(d), Math.cos(d)); const m = (.3 + .26 * P.v) * dt; cam.yaw += clamp(d * dt * 5, -m, m); }      // the view turns with the road
   if (go || front) { let d = (go ? Math.atan2(mx, mz) : Math.atan2(w0[0], w0[1])) - P.h; d = Math.atan2(Math.sin(d), Math.cos(d)); P.h += d * Math.min(1, dt * 10); }
-  const nx = P.x + Math.sin(P.h) * P.v * dt, nz = P.z + Math.cos(P.h) * P.v * dt, dist = (x, z) => Math.min(...cams.map(c => Math.hypot(c.x - x, c.z - z)));
-  const dn = dist(nx, nz); if ((dn < 6 && lateral(nx, nz) < (eyes ? .5 : Math.min(1.8, .75 * reachM()))) || dn < dist(P.x, P.z) || lateral(nx, nz) < lateral(P.x, P.z) - 1e-4) { P.x = nx; P.z = nz; }   // he stays on the road and in the picture
+  const lm = eyes ? .5 : Math.min(1.8, .75 * reachM()), [nx, nz] = onRoad(P.x + Math.sin(P.h) * P.v * dt, P.z + Math.cos(P.h) * P.v * dt, t ? Math.max(.3, Math.min(lm, lateral(P.x, P.z) - .25 * P.v * dt)) : Math.max(lm, lateral(P.x, P.z) - .5 * dt)), dist = (x, z) => Math.min(...cams.map(c => Math.hypot(c.x - x, c.z - z)));
+  const dn = dist(nx, nz); if ((dn < 6 && lateral(nx, nz) < lm + 1e-4) || dn < dist(P.x, P.z) || lateral(nx, nz) < lateral(P.x, P.z) - 1e-4) { P.x = nx; P.z = nz; }   // he stays on the road and in the picture
   P.y += (ground(P.x, P.z) - P.y) * Math.min(1, dt * 10);
   if (eyes) { camera.position.set(P.x, P.y + 1.5, P.z); camera.lookAt(P.x + f[0] * Math.cos(cam.pitch), P.y + 1.5 - Math.sin(cam.pitch), P.z + f[1] * Math.cos(cam.pitch)); }
   else { const tilt = Math.max(cam.pitch, -.12), c = Math.cos(tilt); let want = Math.min(cam.d, cam.d + (2.5 - cam.d) * rail.side); const lim = Math.max(1.6, lateral(P.x, P.z) + .2);      // stay near the line the photos were taken on
