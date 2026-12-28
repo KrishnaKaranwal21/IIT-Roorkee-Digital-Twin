@@ -14,7 +14,7 @@ Then open http://127.0.0.1:8800/. three.js and the map tiles load from the inter
 ## Controls
 | | |
 |---|---|
-| W A S D | walk |
+| W A S D | walk; at a corner the view turns with the road |
 | Shift | run |
 | drag | look around, all the way up to the sky |
 | T | sky |
