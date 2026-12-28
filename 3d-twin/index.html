@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sheet 8 – real 3D twin</title><link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
+</head><body>
+<div id="game"></div>
+<div id="hud" hidden>
+  <div id="where" class="box"></div>
+  <canvas id="map" width="220" height="220"></canvas>
+  <div id="prompt" class="box" hidden></div>
+  <div id="view" class="box"></div>
+  <div id="keys" class="box">WASD walk · Shift run · drag look (all the way up to the sky) · T sky · scroll zoom · V view: behind / front / eyes · E real photo · L labels · M map · 1 2 3 go to a road</div>
+</div>
+<div id="tip" hidden></div>
+<div id="photo" hidden><b id="pt"></b><span>drag to look · E or Esc to walk again</span></div>
+<div id="start"><div class="card">
+  <h1>Sheet 8 · Real 3D twin</h1>
+  <p>R02-a, R10-a and R13-a rebuilt in 3D from the 360° photos taken every ~5 m.</p>
+  <p class="note">These are your real photos on a 3D shape. It is sharpest near the spots where photos were taken; between them, the photos fade into each other.</p>
+  <button id="go" disabled>Loading…</button>
+</div></div>
+<script type="module" src="app.js"></script></body></html>
