@@ -452,7 +452,7 @@ function floorAt(x, z) {
   const h = down.intersectObjects(walkSurfaces, false)[0];
   return h ? h.point.y : -0.04;
 }
-const WALK = 3.4, RUN = 10.4; // m/s, twice a natural pace so the roads are quick to cover
+const WALK = 8.5, RUN = 26; // m/s, five times a natural pace so the roads are quick to cover
 function step(dt) {
   // movement relative to the camera
   const f = new THREE.Vector3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)), r = new THREE.Vector3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw));
@@ -470,14 +470,17 @@ function step(dt) {
     let d = want - P.heading; d = Math.atan2(Math.sin(d), Math.cos(d));
     P.heading += d * Math.min(1, dt * 10);
   }
-  const ox = P.x, oz = P.z;
-  P.x += Math.sin(P.heading) * P.speed * dt; P.z += Math.cos(P.heading) * P.speed * dt;
-  if (inBuilding(P.x, P.z) && !inBuilding(ox, oz)) {  // blocked (never traps someone already inside): slide or stay
-    if (!inBuilding(P.x, oz)) P.z = oz; else if (!inBuilding(ox, P.z)) P.x = ox; else { P.x = ox; P.z = oz; }
-  }
-  for (const o of obstacles) { // push out of poles and trunks
-    const dx = P.x - o.x, dz = P.z - o.z, d = Math.hypot(dx, dz), min = o.r + 0.3;
-    if (d < min && d > 1e-4) { P.x = o.x + dx / d * min; P.z = o.z + dz / d * min; }
+  const parts = Math.max(1, Math.ceil(P.speed * dt / 0.2)), h = dt / parts; // short steps, so that a fast run does not jump through walls or poles
+  for (let n = 0; n < parts; n++) {
+    const ox = P.x, oz = P.z;
+    P.x += Math.sin(P.heading) * P.speed * h; P.z += Math.cos(P.heading) * P.speed * h;
+    if (inBuilding(P.x, P.z) && !inBuilding(ox, oz)) {  // blocked (never traps someone already inside): slide or stay
+      if (!inBuilding(P.x, oz)) P.z = oz; else if (!inBuilding(ox, P.z)) P.x = ox; else { P.x = ox; P.z = oz; }
+    }
+    for (const o of obstacles) { // push out of poles and trunks
+      const dx = P.x - o.x, dz = P.z - o.z, d = Math.hypot(dx, dz), min = o.r + 0.3;
+      if (d < min && d > 1e-4) { P.x = o.x + dx / d * min; P.z = o.z + dz / d * min; }
+    }
   }
   P.x = clamp(P.x, -900, 900); P.z = clamp(P.z, -900, 900);
   // vertical: kerbs and jumping
@@ -487,7 +490,7 @@ function step(dt) {
   if (P.y <= floor) { P.y = P.grounded ? P.y + (floor - P.y) * Math.min(1, dt * 18) : floor; P.vy = 0; P.grounded = true; if (Math.abs(P.y - floor) < 0.01) P.y = floor; }
   // walk cycle
   const k = clamp(P.speed / RUN, 0, 1), walking = P.speed > 0.15 && P.grounded;
-  P.phase += dt * (walking ? 4 + P.speed * 1.6 : 0);
+  P.phase += dt * (walking ? Math.min(20, 4 + P.speed * 1.6) : 0);
   const sw = walking ? Math.sin(P.phase) * (0.45 + 0.45 * k) : 0;
   legL.rotation.x += (sw - legL.rotation.x) * Math.min(1, dt * 14); legR.rotation.x += (-sw - legR.rotation.x) * Math.min(1, dt * 14);
   armL.rotation.x += (-sw * 0.8 - armL.rotation.x) * Math.min(1, dt * 14); armR.rotation.x += (sw * 0.8 - armR.rotation.x) * Math.min(1, dt * 14);
