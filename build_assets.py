@@ -132,10 +132,20 @@ def main() -> None:
         if not rel:
             return None
         src = (TWIN / rel).resolve()
-        road = src.parent.name if sub == "pano" else src.parent.parent.name  # cache/pano_4096/<road>/ | Panorama/<road>/Trees/
+        if "pano_4096" in src.parts:  # week-2 photo: the copy with faces and number plates blurred, if blur_photos.py has made one
+            blurred = Path(str(src).replace("/pano_4096/", "/pano_public/"))
+            if blurred.exists():
+                src = blurred
+            else:
+                print("not blurred:", src.stem)
+        if sub == "thumbs":
+            src = TWIN / "cache/trees_public" / src.parent.parent.name / src.name
+            if not src.exists():
+                raise SystemExit(f"{src} is missing: run blur_photos.py --trees first")
+        road = src.name[:4] if "sheet8_recon" in src.parts else src.parent.name  # cache/pano_public/<road>/ | cache/trees_public/<road>/
         dst = assets / sub / road / src.name
         dst.parent.mkdir(parents=True, exist_ok=True)
-        if not dst.exists():
+        if not dst.exists() or sub == "thumbs" or "sheet8_recon" not in src.parts:
             shutil.copyfile(src, dst)
         return str(dst.relative_to(HERE))
 
@@ -169,10 +179,10 @@ def main() -> None:
         for k in ("pano_cache_path", "tree_photo_path"):
             q.pop(k, None)
         objects.append(q)
-        if q["pano"]:
+        if q["pano"] and not q.get("photo_view"):  # those photos have their own ring, where they were taken
             spots.append({"id": q["id"], "x": q["x3"], "z": q["z3"], "pano": q["pano"], "type": q["type"],
                           "yaw": q.get("initial_yaw"), "pitch": q.get("initial_pitch"),
-                          "approx": q["type"] != "road_view"})
+                          "measured": "measured" in (q.get("position_source") or ""), "approx": q["type"] != "road_view"})
 
     # ---- satellite tiles: inner ring at z18 (the site), outer ring at z16 (surroundings to the horizon)
     lat0, lon0 = meta["origin_lat"], meta["origin_lon"]

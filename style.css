@@ -6,7 +6,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #9fb6c9;
 #game canvas { display: block; }
 .badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: #ffffff26; text-transform: uppercase; letter-spacing: .04em; }
 .badge.verified { background: #1e8e4e; } .badge.unverified { background: #6b7280; }
-.badge.mismatch { background: #c62828; } .badge.excluded { background: #555; }
+.badge.measured { background: #1565c0; } .badge.mismatch { background: #c62828; } .badge.excluded { background: #555; }
 
 /* HUD */
 #hud > * { position: fixed; pointer-events: none; text-shadow: 0 1px 3px #000a; }

@@ -333,7 +333,8 @@ function roadTip(rid, p, name) {
     ${row('Beside it, left', strips('L'))}
     ${row('Beside it, right', strips('R'))}
     ${row('Street lamps', `${lamps.length} (${[...new Set(lamps.map(o => o.side))].join('/')} side), poles ${lamps.map(o => o.pole_no).join(', ')}`)}
-    ${row('Verified lamps', ver.length ? ver.join(', ') : 'none (numbers unreadable at photo distance)')}
+    ${row('Verified lamps', ver.length ? ver.join(', ') : 'none (pole numbers not read)')}
+    ${row('Position measured from photos', [...lamps, ...trees].filter(o => /measured/.test(o.position_source || '')).map(o => o.serial).join(', '))}
     ${row('Trees', `${trees.filter(o => o.status !== 'excluded').length} roadside` + (trees.some(o => o.status === 'excluded') ? `, ${trees.filter(o => o.status === 'excluded').map(o => o.serial).join(', ')} excluded` : '') + `; verified ${trees.filter(o => o.status === 'verified').map(o => o.serial).join(', ') || 'none'}`)}
     ${row('Real 360° photos', `${photos} along this road (glowing rings)`)}
   </table>`;
@@ -347,11 +348,12 @@ function objTip(o) {
     ${row('Position', o.along_m != null ? `${(+o.along_m).toFixed(1)} m along, ${o.side === 'L' ? 'left' : 'right'} side, ${(+o.lateral_m).toFixed(1)} m from centreline` : '')}
     ${row('Position from', o.position_source ? `${o.position_source}${o.position_uncertainty_m != null ? ` (±${o.position_uncertainty_m} m)` : ''}` : '')}
     ${row('Verification', o.verification_status)}
+    ${row('Verified by', o.status === 'excluded' ? '' : o.verified_by)}
     ${row('Confidence', o.confidence)}
     ${row('Model height', o.height_est ? `${o.height_est} m (default, not measured)` : '')}
     ${row('Roadside', o.exclusion_reason || o.roadside_reason)}
   </table>${o.thumb ? `<img src="${o.thumb}" alt="">` : ''}
-  ${spot ? '<div class="hint">Its real 360° photo is at the glowing ring nearby: walk there and press E</div>' : ''}`;
+  ${o.photo_view ? `<div class="hint">Seen in 360° photo ${o.photo_view}: the ring ${o.photo_view.replace('_', '-VIEW-')} on the road</div>` : spot ? '<div class="hint">Its real 360° photo is at the glowing ring nearby: walk there and press E</div>' : ''}`;
 }
 function buildingTip(b) {
   const r = ROAD[b.nearest_road];
@@ -367,7 +369,7 @@ function buildingTip(b) {
 }
 function spotTip(id) {
   const o = OBJ[id];
-  return `<h3>Real 360° photo <span class="badge">${id}</span></h3><div class="kind">${o.type === 'road_view' ? 'taken at the junction centre' : 'taken at or near this ' + o.type + ' (position approximate)'}</div>
+  return `<h3>Real 360° photo <span class="badge">${id}</span></h3><div class="kind">${o.type === 'road_view' ? (spots.find(s => s.id === id)?.measured ? 'taken here (position measured from the photos)' : 'taken at the junction centre') : 'taken at or near this ' + o.type + ' (position approximate)'}</div>
     <div class="hint">Walk onto the ring and press E to look around inside it</div>`;
 }
 
@@ -391,9 +393,9 @@ function enterPhoto(s) {
   pano.yaw = s.yaw ?? 0; pano.pitch = s.pitch ?? (o.type === 'lamp' ? 8 : 0); pano.fov = 75;
   $('photo').hidden = false; $('hud').hidden = true; $('tip').hidden = true;
   $('ph-title').textContent = o.id;
-  const st = $('ph-status'); st.textContent = o.status; st.className = 'badge ' + o.status;
-  $('ph-sub').textContent = (s.yaw != null ? 'Opened facing the object. ' : 'Opened at the camera’s forward direction. ')
-    + (o.type === 'road_view' ? 'Taken at the junction centre.' : 'Taken at or near this object (position approximate).');
+  const st = $('ph-status'); st.textContent = o.status; st.className = 'badge ' + o.status; st.hidden = o.status === 'n/a';
+  $('ph-sub').textContent = (s.yaw != null ? (o.type === 'road_view' ? 'Opened looking along the road. ' : 'Opened facing the object. ') : 'Opened at the camera’s forward direction. ')
+    + (o.type === 'road_view' ? (s.measured ? 'Taken here; position measured from the photos.' : 'Taken at the junction centre.') : 'Taken at or near this object (position approximate).');
   const th = $('ph-thumb'); if (o.thumb) { th.src = o.thumb; th.hidden = false; } else th.hidden = true;
   $('ph-facts').innerHTML = [o.pole_no && `Pole number <b>${o.pole_no}</b>`, o.campus_label && `Road ${o.campus_label} (${o.road_id})`,
     o.side && `Side ${o.side}, ${(+o.along_m).toFixed(1)} m along`, o.verification_status && `Verification: ${o.verification_status}`,
@@ -450,6 +452,7 @@ function floorAt(x, z) {
   const h = down.intersectObjects(walkSurfaces, false)[0];
   return h ? h.point.y : -0.04;
 }
+const WALK = 3.4, RUN = 10.4; // m/s, twice a natural pace so the roads are quick to cover
 function step(dt) {
   // movement relative to the camera
   const f = new THREE.Vector3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)), r = new THREE.Vector3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw));
@@ -459,7 +462,7 @@ function step(dt) {
   if (keys.has('KeyD') || keys.has('ArrowRight')) mv.add(r);
   if (keys.has('KeyA') || keys.has('ArrowLeft')) mv.sub(r);
   const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
-  const target = mv.lengthSq() ? (running ? 5.2 : 1.7) : 0;
+  const target = mv.lengthSq() ? (running ? RUN : WALK) : 0;
   P.speed += (target - P.speed) * Math.min(1, dt * 8);
   if (mv.lengthSq()) {
     mv.normalize();
@@ -483,7 +486,7 @@ function step(dt) {
   P.vy -= 12 * dt; P.y += P.vy * dt;
   if (P.y <= floor) { P.y = P.grounded ? P.y + (floor - P.y) * Math.min(1, dt * 18) : floor; P.vy = 0; P.grounded = true; if (Math.abs(P.y - floor) < 0.01) P.y = floor; }
   // walk cycle
-  const k = clamp(P.speed / 5.2, 0, 1), walking = P.speed > 0.15 && P.grounded;
+  const k = clamp(P.speed / RUN, 0, 1), walking = P.speed > 0.15 && P.grounded;
   P.phase += dt * (walking ? 4 + P.speed * 1.6 : 0);
   const sw = walking ? Math.sin(P.phase) * (0.45 + 0.45 * k) : 0;
   legL.rotation.x += (sw - legL.rotation.x) * Math.min(1, dt * 14); legR.rotation.x += (-sw - legR.rotation.x) * Math.min(1, dt * 14);
