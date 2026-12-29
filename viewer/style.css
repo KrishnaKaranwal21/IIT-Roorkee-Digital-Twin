@@ -91,6 +91,15 @@ aside h2 { font-size: 16px; margin: 0; }
   .three-ctl button { min-height: 40px; }
   .pano-actions a { padding: 8px 0; }
 }
+@media (max-width: 700px), (max-height: 500px) {  /* thumb-sized buttons, away from the edges */
+  header { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+  .seg button { min-height: 46px; font-size: 15px; } .filters label { min-height: 44px; }
+  #full, #pano-big { width: 48px; height: 48px; } #full svg, #pano-big svg { width: 24px; height: 24px; } #pano-big { right: 16px; top: 16px; }
+  .leaflet-touch .leaflet-bar a, .leaflet-bar a { width: 44px !important; height: 44px !important; line-height: 44px !important; font-size: 24px !important; }
+  .leaflet-top.leaflet-left { left: 6px; top: 6px; } .three-ctl { top: 16px; left: 16px; } .three-ctl button { min-height: 46px; padding: 0 14px; font-size: 15px; }
+  .pnlm-controls-container { top: 8px; left: 8px; zoom: 1.6; }
+  #back { width: 48px; height: 48px; } .detail-head { padding: 8px 16px; }
+}
 @media (max-height: 500px) and (orientation: landscape) {  /* phone held sideways: panel beside the map */
   header { flex-wrap: nowrap; padding: 4px max(12px, env(safe-area-inset-left)); overflow-x: auto; scrollbar-width: none; } .brand, .seg, .filters, .legend { flex: none; }
   .filters { order: 0; width: auto; } .legend { order: 0; width: auto; flex-wrap: nowrap; }

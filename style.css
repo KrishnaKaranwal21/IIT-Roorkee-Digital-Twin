@@ -56,7 +56,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #9fb6c9;
 #go:disabled { background: #37474f; color: #9fb0c3; cursor: default; }
 
 /* phones (touch.css has what both walks share) */
-.touch #location { top: var(--t); left: var(--l); transform: none; white-space: normal; max-width: calc(100vw - 200px); font-size: 13px; padding: 6px 10px; }
+.touch #location { top: var(--t); left: var(--l); transform: none; white-space: normal; font-size: 13px; padding: 6px 10px; }
 .touch #compass { display: none; }
 .touch #minimap { top: var(--t); right: var(--r); width: 104px; height: 104px; pointer-events: auto; }
 .touch #attrib { left: 0; right: 0; bottom: 3px; text-align: center; font-size: 8px; padding: 0 8px; }

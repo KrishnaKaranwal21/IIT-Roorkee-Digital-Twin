@@ -6,12 +6,16 @@ const on = () => root.classList.add('touch');
 if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && Math.min(innerWidth, innerHeight) < 600)) on();
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch') on(); }, true);      // a laptop with a touch screen: from the first touch
 
+// "Desktop site" on a phone: the page is laid out about 980 wide and shrunk to fit, so the controls are enlarged by as much
+function fit() { const side = innerWidth > innerHeight ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height), k = innerWidth / side; root.style.setProperty('--k', side < 1000 && k > 1.15 ? Math.min(k, 3).toFixed(2) : 1); }
+fit(); addEventListener('resize', fit);
+
 // ---- joystick
 const stick = document.getElementById('stick'), knob = stick.firstElementChild, held = new Set(); let sid = null;
 function steer(codes) { for (const c of held) if (!codes.includes(c)) { held.delete(c); key('keyup', c); } for (const c of codes) if (!held.has(c)) { held.add(c); key('keydown', c); } }
 function move(e) {
   const r = stick.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
-  knob.style.transform = `translate(${x * R * .6}px, ${y * R * .6}px)`; const n = l < .22 ? [0, 0] : [x / Math.min(l, 1), y / Math.min(l, 1)];
+  knob.style.transform = `translate(${x * 64}%, ${y * 64}%)`; const n = l < .22 ? [0, 0] : [x / Math.min(l, 1), y / Math.min(l, 1)];
   steer([n[1] < -.38 && 'KeyW', n[1] > .38 && 'KeyS', n[0] > .38 && 'KeyD', n[0] < -.38 && 'KeyA'].filter(Boolean));
 }
 function release() { sid = null; knob.style.transform = ''; steer([]); }

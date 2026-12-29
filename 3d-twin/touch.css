@@ -28,3 +28,27 @@
 .touch #pad .full { position: fixed; top: var(--t); right: calc(var(--r) + 112px); min-width: 48px; padding: 0; }
 .touch #photo .full { right: var(--r); bottom: calc(var(--b) + 12px); }
 #full-note { position: fixed; z-index: 40; left: 50%; top: calc(var(--t, 10px) + 116px); transform: translateX(-50%); width: min(340px, calc(100vw - 32px)); background: #fff; color: #1c1f24; border-radius: 12px; padding: 12px 14px; font-size: 14px; box-shadow: 0 6px 24px #0008; }
+
+/* sizes: big enough for a thumb, and away from the edges. --k: a phone in "Desktop site" mode shrinks the page, so everything is enlarged again (touch.js) */
+.touch { --k: 1; --l: max(18px, env(safe-area-inset-left)); --r: max(18px, env(safe-area-inset-right)); --t: max(16px, env(safe-area-inset-top)); --b: max(44px, calc(env(safe-area-inset-bottom) + 24px)); --stick: 148px; --btn: 60px; --up: 216px; }
+.touch #pad, .touch #prompt, .touch #location, .touch #where, .touch #minimap, .touch #map, .touch #attrib, .touch #tip, .touch #photo-panel, .touch #photo .close, .touch #photo .full, .touch #full-note, .touch #start .card { zoom: var(--k); }
+#stick { left: calc(var(--l) + 8px); bottom: var(--b); width: var(--stick); height: var(--stick); }
+#stick i { width: 44%; height: 44%; }
+#acts { right: calc(var(--r) + 8px); bottom: var(--b); gap: 12px; } #acts div { gap: 10px; }
+#acts .roads { margin-bottom: 16px; }
+#pad button { min-width: 74px; min-height: var(--btn); padding: 0 14px; border-radius: 16px; font-size: 17px; }
+.touch .full, .touch #pad .full { width: 56px; min-width: 56px; height: 56px; min-height: 56px; border-radius: 14px; } .touch .full svg { width: 27px; height: 27px; }
+.touch #pad .full { top: calc(var(--t) + 116px); right: var(--r); padding: 0; }
+.touch #prompt { bottom: calc(var(--b) + var(--up)); min-height: 56px; padding: 0 20px; border-radius: 14px; font-size: 16px; max-width: calc(100vw / var(--k) - 36px); }
+.touch .close { bottom: var(--b); min-height: 58px; padding: 0 28px; border-radius: 29px; font-size: 18px; } .touch #photo .full { bottom: var(--b); }
+.touch #location, .touch #where { max-width: calc(100vw / var(--k) - 158px); }
+#full-note { top: calc(var(--t, 16px) + 184px); }
+.touch:has(#acts .roads) { --up: 236px; }
+@media (max-width: 350px) { .touch { --stick: 122px; --btn: 54px; --l: 12px; --r: 12px; --b: 36px; } #stick { left: var(--l); } #acts { right: var(--r); } #pad button { min-width: 62px; padding: 0 10px; font-size: 15px; } }
+@media (max-height: 500px) {
+  .touch { --b: 28px; --stick: 136px; --btn: 56px; --l: max(26px, env(safe-area-inset-left)); --r: max(26px, env(safe-area-inset-right)); }
+  #acts { gap: 8px; } #acts .roads { margin-bottom: 0; }
+  .touch #pad .full { top: var(--t); right: calc(var(--r) + 116px); }
+  .touch #prompt { bottom: var(--b); max-width: 42vw; }
+  #full-note { top: var(--t); }
+}
