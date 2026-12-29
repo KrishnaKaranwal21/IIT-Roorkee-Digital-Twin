@@ -30,7 +30,7 @@ Then open http://127.0.0.1:8800/. three.js and the map tiles load from the inter
 - `photo3d.js` draws the photos. Two neighbouring photos lie on one simple street shape, and every point moves to where the next photo has it (`assets/morph`).
 - `app.js` is the walk itself: the walker, camera, map, labels and details.
 - `assets/p3d` holds the 64 photos, 8192 × 4096.
-- `scripts/` holds the Python steps that made these files: camera positions (COLMAP), map position and scale, plate and people search, clean-up and morphing. They need the original photos and AI models, which are not in this repository, and expect the folder layout of the original project.
+- The Python steps that made these files are not in this repository.
 
 ## What is real and what is not
 - Parked vehicles are kept, with their number plates blurred.

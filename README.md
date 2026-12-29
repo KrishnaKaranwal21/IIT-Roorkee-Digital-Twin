@@ -44,32 +44,15 @@ This opens http://127.0.0.1:8780/. Ctrl+C stops it. No install is needed: the se
 - **Road:** where you're pointing (band, distance from the junction, left/right offset); the survey direction; length; cross-section; what's beside the road on each side (from the PDF); its lamps and pole numbers; which lamps are verified; its trees and exclusions; and how many photos lie along it.
 - **Lamp or tree:** ID, status, pole number, position (along, side, offset), the source and uncertainty of that position, the verification evidence, the roadside reason, and the tree's identity photo.
 
-## Rebuilding after the twin changes
-```bash
-../sheet8_twin/.venv/bin/python blur_photos.py     # only when week-2 photos were added
-../sheet8_twin/.venv/bin/python build_assets.py
-python3 build_viewer.py
-```
-`blur_photos.py` makes copies of the week-2 photos with faces and number plates blurred, and `build_assets.py` uses them. `build_viewer.py` makes `viewer/`, the public copy of `../sheet8_twin/viewer`.
-
-`build_assets.py` copies the GLB, the 4096×2048 photo working copies and the tree photos into `assets/`, and writes `assets/world.json`. It never modifies the photo folders.
-
-To refresh the buildings from OpenStreetMap (sends only the site's bounding box to a public Overpass server):
-```bash
-../sheet8_twin/.venv/bin/python fetch_osm.py
-```
-
 ## Files
 ```
-serve.py          local server (stdlib only)
-fetch_osm.py      downloads building outlines (OpenStreetMap, Overpass API) into assets/osm_buildings.json
-build_assets.py   gathers assets from ../sheet8_twin (needs its venv for pyproj/yaml)
-blur_photos.py    blurs faces and number plates in the week-2 photos
-build_viewer.py   makes viewer/ from ../sheet8_twin/viewer
 index.html, style.css, game.js   the walk-around (three.js)
-viewer/           survey map and 3D viewer (generated)
-assets/           world.json, sheet8_twin.glb, pano/, thumbs/  (~170 MB, generated)
+viewer/           survey map and 3D viewer
+3d-twin/          the walk inside the real 360° photos
+assets/           world.json, sheet8_twin.glb, pano/, thumbs/
+serve.py          local server (stdlib only)
 ```
+This repository holds only what the website needs to run. The scripts that made these files are not included.
 
 ## Deployment (GitHub Pages)
 The live site is served from the `gh-pages` branch. To publish changes, commit to `main`, then:
@@ -81,4 +64,4 @@ It updates within about a minute. The site is fully static, with no build step.
 ## Deployment (Vercel, alternative)
 The site is fully static: `index.html` at the repo root, with no build step. Vercel serves it as-is.
 On Vercel, import this GitHub repo and keep the defaults (Framework Preset: **Other**, no build command, output directory = root). Every push to `main` redeploys.
-`serve.py`, `build_assets.py` and `fetch_osm.py` are local tools only; Vercel ignores them.
+`serve.py` is a local tool only; Vercel ignores it.

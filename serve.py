@@ -29,7 +29,7 @@ class Handler(SimpleHTTPRequestHandler):
 def main():
     port = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 8780
     if not (HERE / "assets" / "world.json").exists():
-        sys.exit("assets/world.json is missing. Build it first:  ../sheet8_twin/.venv/bin/python build_assets.py")
+        sys.exit("assets/world.json is missing.")
     srv = ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Handler, directory=str(HERE)))
     url = f"http://127.0.0.1:{port}/"
     print(f"Sheet 8 Walk: {url}  (Ctrl+C to stop)", flush=True)
