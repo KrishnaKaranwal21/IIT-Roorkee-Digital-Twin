@@ -2,11 +2,13 @@
 
 **Live:** https://krishnakaranwal21.github.io/IIT-Roorkee-Digital-Twin/
 
-A third-person walk-around of the surveyed roads around the Electrical Engineering Department (R02-a, R03-c, R10-a).
+**Survey map and 3D viewer:** https://krishnakaranwal21.github.io/IIT-Roorkee-Digital-Twin/viewer/
+
+A third-person walk-around of the surveyed roads around the Electrical Engineering Department (R02-a, R03-c, R03-d, R10-a, R13-a). Lamp, tree and photo positions on R02-a, R10-a and R13-a come from the week-4 photos (every ~5 m). R03-d is placed from the pole survey and the marked map only, so its lamps and trees are unverified.
 
 ## Start
 ```bash
-cd "/Users/user47/Documents/Projects/Digital Twin/sheet8_walk" && python3 serve.py
+cd sheet8_walk && python3 serve.py
 ```
 This opens http://127.0.0.1:8780/. Ctrl+C stops it. No install is needed: the server uses only Python's standard library. The browser loads three.js and the satellite tiles from the internet.
 
@@ -31,7 +33,7 @@ This opens http://127.0.0.1:8780/. Ctrl+C stops it. No install is needed: the se
   - Road views sit at the junction centres.
   - Lamp and tree photos sit beside their object. Their exact capture spot is approximate, because the photos have no GPS.
   - Verified objects open facing the object.
-- **Why the photos aren't one stitched 3D world:** they were taken 15–25 m apart, with no GPS or compass heading. Only 2 of 106 photo pairs share enough detail to be matched (`../sheet8_twin/outputs/stage4/overlap_report.md`). Each photo is therefore shown on its own, where it was taken. A reconstruction would need photos every 3–5 m along the road, or drone imagery.
+- **Why the week-2 photos aren't one stitched 3D world** (the week-4 photos are, in `../sheet8_recon`): they were taken 15–25 m apart, with no GPS or compass heading. Only 2 of 106 photo pairs share enough detail to be matched (`../sheet8_twin/outputs/stage4/overlap_report.md`). Each photo is therefore shown on its own, where it was taken. A reconstruction would need photos every 3–5 m along the road, or drone imagery.
 - **Buildings** are OpenStreetMap outlines (117 within ±400 m), extruded with a window pattern scaled to real storeys.
   - **Heights:** from OSM storeys where tagged (20 buildings, 3.5 m per storey); everything else uses a default (10.5 m, 7 m for houses), labelled "default, not measured".
   - **The survey wins over OSM:** 4 outlines that ran into the surveyed roads are trimmed back to 0.5 m from the road edge.
@@ -44,9 +46,13 @@ This opens http://127.0.0.1:8780/. Ctrl+C stops it. No install is needed: the se
 
 ## Rebuilding after the twin changes
 ```bash
+../sheet8_twin/.venv/bin/python blur_photos.py     # only when week-2 photos were added
 ../sheet8_twin/.venv/bin/python build_assets.py
+python3 build_viewer.py
 ```
-This copies the GLB, the 4096×2048 photo working copies and the tree photos into `assets/`, and writes `assets/world.json`. It only reads from `../sheet8_twin` and never modifies it or the photo folders.
+`blur_photos.py` makes copies of the week-2 photos with faces and number plates blurred, and `build_assets.py` uses them. `build_viewer.py` makes `viewer/`, the public copy of `../sheet8_twin/viewer`.
+
+`build_assets.py` copies the GLB, the 4096×2048 photo working copies and the tree photos into `assets/`, and writes `assets/world.json`. It never modifies the photo folders.
 
 To refresh the buildings from OpenStreetMap (sends only the site's bounding box to a public Overpass server):
 ```bash
@@ -58,8 +64,11 @@ To refresh the buildings from OpenStreetMap (sends only the site's bounding box 
 serve.py          local server (stdlib only)
 fetch_osm.py      downloads building outlines (OpenStreetMap, Overpass API) into assets/osm_buildings.json
 build_assets.py   gathers assets from ../sheet8_twin (needs its venv for pyproj/yaml)
+blur_photos.py    blurs faces and number plates in the week-2 photos
+build_viewer.py   makes viewer/ from ../sheet8_twin/viewer
 index.html, style.css, game.js   the walk-around (three.js)
-assets/           world.json, sheet8_twin.glb, pano/, thumbs/  (~45 MB, generated)
+viewer/           survey map and 3D viewer (generated)
+assets/           world.json, sheet8_twin.glb, pano/, thumbs/  (~170 MB, generated)
 ```
 
 ## Deployment (GitHub Pages)

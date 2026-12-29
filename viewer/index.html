@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sheet 8 digital twin</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css">
+<link rel="stylesheet" href="style.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+<script type="importmap">
+{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+             "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<header>
+  <div class="brand"><strong>Sheet 8 twin</strong><span id="subtitle"></span></div>
+  <div class="seg" role="tablist" aria-label="View">
+    <button id="tab-map" class="on" role="tab" aria-selected="true">Map (top-down)</button>
+    <button id="tab-3d" role="tab" aria-selected="false">3D</button>
+  </div>
+  <div class="filters" aria-label="Show">
+    <label><input type="checkbox" data-f="lamp" checked><i class="dot lamp"></i>Lamps</label>
+    <label><input type="checkbox" data-f="tree" checked><i class="dot tree"></i>Trees</label>
+    <label><input type="checkbox" data-f="road_view" checked><i class="dot view"></i>Road views</label>
+    <label><input type="checkbox" data-f="excluded" checked><i class="dot excl"></i>Excluded</label>
+  </div>
+  <div class="legend">
+    <span><i class="ring verified"></i>verified</span>
+    <span title="Position measured from several photos"><i class="ring measured"></i>measured</span>
+    <span><i class="ring unverified"></i>unverified</span>
+    <span><i class="ring mismatch"></i>mismatch</span>
+  </div>
+</header>
+<main>
+  <div id="stage">
+    <div id="map"></div>
+    <div id="three" hidden>
+      <div class="three-ctl">
+        <button id="cam-top">Top view</button>
+        <button id="cam-persp">Perspective</button>
+      </div>
+      <div id="three-hint">Drag to orbit · right-drag to pan · scroll to zoom · click a marker</div>
+    </div>
+  </div>
+  <aside id="panel" aria-live="polite">
+    <section id="list-view">
+      <h2>Objects</h2>
+      <input id="search" type="search" placeholder="Filter by ID, pole number, status…" aria-label="Filter objects">
+      <ul id="obj-list"></ul>
+    </section>
+    <section id="detail" hidden>
+      <div class="detail-head">
+        <button id="back" aria-label="Back to list">←</button>
+        <h2 id="d-id"></h2>
+        <span id="d-status" class="badge"></span>
+      </div>
+      <div id="pano-wrap">
+        <div id="pano"></div>
+        <div id="pano-empty" hidden>No panorama for this object.</div>
+      </div>
+      <div class="pano-actions">
+        <span id="pano-hint"></span>
+        <a id="pano-orig" target="_blank" rel="noopener">Open the photo file</a>
+      </div>
+      <img id="d-thumb" alt="Identity photo of the tree" hidden>
+      <table id="d-facts"></table>
+      <p id="d-notes"></p>
+    </section>
+  </aside>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
