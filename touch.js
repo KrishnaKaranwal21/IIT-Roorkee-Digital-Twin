@@ -28,6 +28,18 @@ const run = document.querySelector('[data-hold]');
 function setRun(v) { run.setAttribute('aria-pressed', v); key(v ? 'keydown' : 'keyup', run.dataset.hold); }
 run.addEventListener('click', () => setRun(run.getAttribute('aria-pressed') !== 'true'));
 document.addEventListener('click', e => { const b = root.classList.contains('touch') && e.target.closest('[data-key]'); if (!b) return; key('keydown', b.dataset.key); setTimeout(() => key('keyup', b.dataset.key), 120); });
+// a second finger, with the first still on the joystick, never gets a click from the browser, so every button also listens to the touch itself
+for (const b of document.querySelectorAll('[data-key], [data-hold]')) {
+  let t0 = 0; const jump = b.dataset.key === 'Space';      // Run and Jump act at once, the others when the finger is lifted
+  b.addEventListener('touchstart', () => { on(); t0 = performance.now(); if (b === run) setRun(run.getAttribute('aria-pressed') !== 'true'); else if (jump) key('keydown', 'Space'); }, { passive: true });
+  b.addEventListener('touchend', e => {
+    if (e.cancelable) e.preventDefault();      // no click after this, which would press it twice
+    if (b === run) return; if (jump) { setTimeout(() => key('keyup', 'Space'), Math.max(0, 120 - performance.now() + t0)); return; }
+    const p = e.changedTouches[0], r = b.getBoundingClientRect(), slack = 12, k = b.dataset.key;
+    if (p.clientX > r.left - slack && p.clientX < r.right + slack && p.clientY > r.top - slack && p.clientY < r.bottom + slack) { key('keydown', k); setTimeout(() => key('keyup', k), 120); }
+  });
+  b.addEventListener('touchcancel', () => { if (jump) key('keyup', 'Space'); });
+}
 addEventListener('blur', () => { release(); setRun(false); });
 
 // ---- on the picture: one finger looks around (the page does that), two fingers zoom, a short tap shows the details

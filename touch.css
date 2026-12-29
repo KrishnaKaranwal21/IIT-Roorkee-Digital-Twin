@@ -52,3 +52,6 @@
   .touch #prompt { bottom: var(--b); max-width: 42vw; }
   #full-note { top: var(--t); }
 }
+
+/* two thumbs at once must not zoom or scroll the page */
+.touch #pad, .touch #pad *, .touch #prompt { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
