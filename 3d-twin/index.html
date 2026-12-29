@@ -1,22 +1,31 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sheet 8 – real 3D twin</title><link rel="stylesheet" href="style.css">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sheet 8 – real 3D twin</title><link rel="stylesheet" href="touch.css"><link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
 </head><body>
 <div id="game"></div>
 <div id="hud" hidden>
   <div id="where" class="box"></div>
-  <canvas id="map" width="220" height="220"></canvas>
-  <div id="prompt" class="box" hidden></div>
+  <canvas id="map" data-key="KeyM" width="220" height="220"></canvas>
+  <div id="prompt" class="box" data-key="KeyE" hidden></div>
   <div id="view" class="box"></div>
-  <div id="keys" class="box">WASD walk · Shift run · drag look (all the way up to the sky) · T sky · scroll zoom · V view: behind / front / eyes · E real photo · L labels · M map · 1 2 3 go to a road</div>
+  <div id="keys" class="box k-only">WASD walk · Shift run · drag look (all the way up to the sky) · T sky · scroll zoom · V view: behind / front / eyes · E real photo · L labels · M map · 1 2 3 go to a road</div>
+  <div id="pad">
+    <div id="stick" aria-label="Walk"><i></i></div>
+    <div id="acts">
+      <div><button data-key="Digit1">R02-a</button><button data-key="Digit2">R10-a</button><button data-key="Digit3">R13-a</button></div>
+      <div><button data-key="KeyL">Labels</button><button data-key="KeyT">Sky</button></div>
+      <div><button data-key="KeyV">View</button><button data-hold="ShiftLeft" aria-pressed="false">Run</button></div>
+    </div>
+  </div>
 </div>
 <div id="tip" hidden></div>
-<div id="photo" hidden><b id="pt"></b><span>drag to look · E or Esc to walk again</span></div>
+<div id="photo" hidden><b id="pt"></b><span class="k-only">drag to look · E or Esc to walk again</span><button class="close t-only" data-key="Escape">Walk again</button></div>
 <div id="start"><div class="card">
   <h1>Sheet 8 · Real 3D twin</h1>
   <p>R02-a, R10-a and R13-a rebuilt in 3D from the 360° photos taken every ~5 m.</p>
   <p class="note">These are your real photos on a 3D shape. It is sharpest near the spots where photos were taken; between them, the photos fade into each other.</p>
+  <p class="t-only">Left circle to walk. Drag to look around, two fingers to zoom, tap a lamp, tree or road for its details.</p>
   <button id="go" disabled>Loading…</button>
 </div></div>
-<script type="module" src="app.js"></script></body></html>
+<script type="module" src="touch.js"></script><script type="module" src="app.js"></script></body></html>

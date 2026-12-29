@@ -10,8 +10,10 @@ const ROAD = Object.fromEntries(W.roads.map(r => [r.id, r]));
 $('attrib').textContent = W.meta.tile_attribution + (W.buildings?.length ? ' · Buildings © OpenStreetMap contributors' : '');
 
 // ================================================================ renderer, scene, sky, light
+const TOUCH = document.documentElement.classList.contains('touch');      // phone or tablet (touch.js): lighter picture, wider view when held upright
+const fov = (wide, tall) => innerWidth < innerHeight ? tall : wide;
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -33,13 +35,13 @@ scene.fog = new THREE.Fog(HORIZON, 180, 900);
 scene.add(new THREE.HemisphereLight(0xdfeeff, 0x6b6450, 1.6));
 const sun = new THREE.DirectionalLight(0xfff2dc, 2.4);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.setScalar(TOUCH ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 250 });
 sun.shadow.bias = -0.0005;
 scene.add(sun, sun.target);
 const SUN_DIR = new THREE.Vector3(-0.45, 0.8, 0.35).normalize();
 
-const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 3000);
+const camera = new THREE.PerspectiveCamera(fov(60, 75), innerWidth / innerHeight, 0.1, 3000);
 
 // ================================================================ ground: stitched satellite tiles
 {
@@ -353,7 +355,7 @@ function objTip(o) {
     ${row('Model height', o.height_est ? `${o.height_est} m (default, not measured)` : '')}
     ${row('Roadside', o.exclusion_reason || o.roadside_reason)}
   </table>${o.thumb ? `<img src="${o.thumb}" alt="">` : ''}
-  ${o.photo_view ? `<div class="hint">Seen in 360° photo ${o.photo_view}: the ring ${W.spots.find(s => s.pano === o.pano)?.id || o.photo_view.replace('_', '-VIEW-')}</div>` : spot ? '<div class="hint">Its real 360° photo is at the glowing ring nearby: walk there and press E</div>' : ''}`;
+  ${o.photo_view ? `<div class="hint">Seen in 360° photo ${o.photo_view}: the ring ${W.spots.find(s => s.pano === o.pano)?.id || o.photo_view.replace('_', '-VIEW-')}</div>` : spot ? '<div class="hint">Its real 360° photo is at the glowing ring nearby: walk there and ' + (TOUCH ? 'tap the blue button' : 'press E') + '</div>' : ''}`;
 }
 function buildingTip(b) {
   const r = ROAD[b.nearest_road];
@@ -390,7 +392,7 @@ const texCache = {};
 function enterPhoto(s) {
   photoMode = s;
   const o = OBJ[s.id];
-  pano.yaw = s.yaw ?? 0; pano.pitch = s.pitch ?? (o.type === 'lamp' ? 8 : 0); pano.fov = 75;
+  pano.yaw = s.yaw ?? 0; pano.pitch = s.pitch ?? (o.type === 'lamp' ? 8 : 0); pano.fov = fov(75, 90);
   $('photo').hidden = false; $('hud').hidden = true; $('tip').hidden = true;
   $('ph-title').textContent = o.id;
   const st = $('ph-status'); st.textContent = o.status; st.className = 'badge ' + o.status; st.hidden = o.status === 'n/a';
@@ -403,7 +405,7 @@ function enterPhoto(s) {
   $('ph-loading').hidden = false;
   const done = tex => { panoMat.uniforms.map.value = tex; $('ph-loading').hidden = true; };
   if (texCache[s.pano]) done(texCache[s.pano]);
-  else new THREE.TextureLoader().load(s.pano, tex => { tex.colorSpace = THREE.NoColorSpace; tex.generateMipmaps = true; texCache[s.pano] = tex; if (photoMode === s) done(tex); });
+  else new THREE.TextureLoader().load(s.pano, tex => { tex.colorSpace = THREE.NoColorSpace; tex.generateMipmaps = true; texCache[s.pano] = tex; if (TOUCH) for (const k of Object.keys(texCache).slice(0, -3)) { texCache[k].dispose(); delete texCache[k]; } if (photoMode === s) done(tex); });
 }
 function exitPhoto() { photoMode = null; $('photo').hidden = true; $('hud').hidden = false; panoMat.uniforms.map.value = null; }
 
@@ -518,7 +520,7 @@ function step(dt) {
     if (d < nd) { nd = d; nearSpot = s; }
   }
   const pr = $('prompt');
-  if (nearSpot) { pr.hidden = false; pr.textContent = `Press E — stand inside the real 360° photo (${nearSpot.id})`; } else pr.hidden = true;
+  if (nearSpot) { pr.hidden = false; pr.textContent = document.documentElement.classList.contains('touch') ? 'Tap: stand inside the real 360° photo' : `Press E — stand inside the real 360° photo (${nearSpot.id})`; } else pr.hidden = true;
   // location + compass
   const w = whereAmI(P.x, P.z);
   $('location').innerHTML = w
@@ -547,7 +549,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 addEventListener('resize', () => {
-  renderer.setSize(innerWidth, innerHeight);
+  renderer.setSize(innerWidth, innerHeight); camera.fov = fov(60, 75);
   for (const c of [camera, panoCam]) { c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); }
 });
 

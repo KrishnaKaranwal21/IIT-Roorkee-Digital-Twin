@@ -67,3 +67,33 @@ aside h2 { font-size: 16px; margin: 0; }
 .map-label { background: #1c1f24e0; color: #fff; border: 0; border-radius: 4px; font-weight: 600; box-shadow: none; padding: 2px 6px; }
 .map-label::before { display: none; }
 @media (max-width: 900px) { main { grid-template-columns: 1fr; grid-template-rows: 55vh auto; } aside { border-left: 0; border-top: 1px solid var(--line); } }
+
+/* phones: map above, panel below; the panel grows when an object is open */
+@media (max-width: 700px), (max-height: 500px) {
+  body { position: fixed; inset: 0; height: auto; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; grid-template-columns: minmax(0, 1fr); }
+  header { gap: 8px; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); }
+  .brand { flex: 1; margin: 0; } .brand span { display: none; }
+  .seg button { min-height: 40px; padding: 0 14px; }
+  .filters { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; gap: 6px; scrollbar-width: none; font-size: 13px; }
+  .filters label { flex: 1 0 auto; justify-content: center; min-height: 40px; padding: 0 7px; border: 1px solid var(--line); border-radius: 20px; }
+  .filters label:has(input:not(:checked)) { opacity: .5; }
+  .filters input { position: absolute; opacity: 0; width: 1px; }
+  .filters label:focus-within { outline: 2px solid var(--measured); outline-offset: -2px; }
+  .legend { order: 4; width: 100%; margin: 0; gap: 12px; }
+  main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 42%; }
+  main:has(#detail:not([hidden])) { grid-template-rows: minmax(0, 1fr) 66%; }
+  aside { border-left: 0; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  #list-view { padding: 12px; } #list-view h2 { display: none; }
+  #search { margin: 0 0 6px; min-height: 44px; font-size: 16px; }
+  #obj-list li { min-height: 48px; }
+  #back { width: 44px; height: 44px; font-size: 20px; } .detail-head { padding: 6px 12px; }
+  #pano-wrap { height: 230px; }
+  .three-ctl button { min-height: 40px; }
+  .pano-actions a { padding: 8px 0; }
+}
+@media (max-height: 500px) and (orientation: landscape) {  /* phone held sideways: panel beside the map */
+  header { flex-wrap: nowrap; padding: 4px max(12px, env(safe-area-inset-left)); overflow-x: auto; scrollbar-width: none; } .brand, .seg, .filters, .legend { flex: none; }
+  .filters { order: 0; width: auto; } .legend { order: 0; width: auto; flex-wrap: nowrap; }
+  main, main:has(#detail:not([hidden])) { grid-template-columns: minmax(0, 1fr) 44%; grid-template-rows: minmax(0, 1fr); }
+  aside { border-top: 0; border-left: 1px solid var(--line); } #pano-wrap { height: 190px; }
+}

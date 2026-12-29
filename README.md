@@ -26,6 +26,8 @@ This opens http://127.0.0.1:8780/. Ctrl+C stops it. No install is needed: the se
 | M | minimap zoom |
 | H | hide the key help |
 
+**On a phone or tablet:** left circle to walk, Run and Jump buttons, drag to look, two fingers to zoom, tap something for its details, tap the blue button at a ring to stand inside the photo. The survey map and the 3D twin have phone views too.
+
 ## What is real and what is modelled
 - **Ground:** real satellite imagery (Esri World Imagery), stitched from map tiles at load time. The detailed tiles cover about ±220 m around the site, and coarser tiles reach about ±1.4 km. Each tile's corners are converted exactly into the twin's metre grid.
 - **Roads, lamps, trees, signs:** the surveyed parametric twin from `../sheet8_twin` (`outputs/stage6/sheet8_twin.glb`). Lamp and tree sizes are defaults, not measurements.
@@ -47,6 +49,7 @@ This opens http://127.0.0.1:8780/. Ctrl+C stops it. No install is needed: the se
 ## Files
 ```
 index.html, style.css, game.js   the walk-around (three.js)
+touch.js, touch.css   phone and tablet controls (3d-twin/ has the same two files)
 viewer/           survey map and 3D viewer
 3d-twin/          the walk inside the real 360° photos
 assets/           world.json, sheet8_twin.glb, pano/, thumbs/

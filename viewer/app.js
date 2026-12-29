@@ -16,12 +16,13 @@ for (const s of ['measured', 'mismatch']) if (!D.objects.some(o => o.status === 
 const byId = Object.fromEntries(ALL.map(o => [o.id, o]));
 const filters = { lamp: true, tree: true, road_view: true, excluded: true };
 let selected = null;
+const TOUCH = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && Math.min(innerWidth, innerHeight) < 600);
 
 const visible = o => filters[o.type] && (o.status !== 'excluded' || filters.excluded);
 const fill = o => o.status === 'excluded' ? COL.excluded : COL[o.type];
 
 // ------------------------------------------------------------------ map (top-down)
-const map = L.map('map', { maxZoom: 22, zoomControl: true });
+const map = L.map('map', { maxZoom: 22, zoomControl: true, ...(TOUCH && { renderer: L.canvas({ tolerance: 8 }) }) });
 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
   { maxNativeZoom: 18, maxZoom: 22, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' }).addTo(map);
 const bandStyle = { asphalt: { fillColor: '#3c3f44', fillOpacity: .55 }, footpath: { fillColor: '#d8cfc0', fillOpacity: .7 } };
@@ -37,11 +38,11 @@ for (const f of D.labels.features) {
   L.marker([f.geometry.coordinates[1], f.geometry.coordinates[0]], { opacity: 0, interactive: false })
     .bindTooltip(f.properties.text + ' →', { permanent: true, direction: 'center', className: 'map-label' }).addTo(map);
 }
-const markers = {};
+const markers = {}, DOT = TOUCH ? 6 : 8, DOT_VIEW = TOUCH ? 3 : 4;
 for (const o of ALL) {
   const m = L.circleMarker([o.lat, o.lon], {
-    radius: o.type === 'road_view' ? 4 : 8, fillColor: fill(o), fillOpacity: 1,
-    color: RING[o.status] || '#555', weight: ['verified', 'measured', 'mismatch'].includes(o.status) ? 3.5 : 2,
+    radius: o.type === 'road_view' ? DOT_VIEW : DOT, fillColor: fill(o), fillOpacity: 1,
+    color: RING[o.status] || '#555', weight: ['verified', 'measured', 'mismatch'].includes(o.status) ? (TOUCH ? 2.5 : 3.5) : 2,
     dashArray: o.status === 'unverified' ? '3 3' : null,
   }).bindTooltip(o.type === 'road_view' ? o.id : `${o.id} · ${o.status}`).on('click', () => select(o.id));
   markers[o.id] = m;
@@ -52,14 +53,14 @@ function refreshMap() {
   for (const o of ALL) {
     const m = markers[o.id];
     if (visible(o)) m.addTo(map); else m.remove();
-    m.setRadius((o.type === 'road_view' ? 4 : 8) + (selected === o.id ? 4 : 0));
+    m.setRadius((o.type === 'road_view' ? DOT_VIEW : DOT) + (selected === o.id ? 4 : 0));
   }
 }
 
 // ------------------------------------------------------------------ 3D
 const three = $('three');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(devicePixelRatio);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 three.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xdfe6ee);
@@ -99,7 +100,7 @@ function spriteTex(fillHex, ringHex, dashed) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const sprites = {};
-const SPR = 0.018, SPR_SEL = 0.03, base = o => o.type === 'road_view' ? 0.009 : SPR;  // constant on-screen size (fraction of the view height)
+const SPR = TOUCH ? 0.03 : 0.018, SPR_SEL = SPR / 0.6, base = o => o.type === 'road_view' ? SPR / 2 : SPR;  // constant on-screen size (fraction of the view height)
 for (const o of ALL) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: spriteTex(fill(o), RING[o.status] || '#555', o.status === 'unverified'),
                                                          depthTest: false, sizeAttenuation: false }));
@@ -123,12 +124,22 @@ const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
 let down = null;
 renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
 renderer.domElement.addEventListener('pointerup', e => {
-  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;  // it was a drag
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > (TOUCH ? 10 : 4)) return;  // it was a drag
   const r = renderer.domElement.getBoundingClientRect();
   mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(mouse, cam);
   const hitS = ray.intersectObjects(Object.values(sprites).filter(s => s.visible), false)[0];
   if (hitS) return select(hitS.object.userData.id);
+  if (TOUCH) {  // a finger is less exact than a mouse: the nearest marker within 22 px
+    let best = null;
+    for (const s of Object.values(sprites)) {
+      if (!s.visible) continue;
+      const p = s.position.clone().project(cam); if (p.z > 1) continue;
+      const d = Math.hypot((p.x - mouse.x) / 2 * r.width, (p.y - mouse.y) / 2 * r.height);
+      if (d < 22 && (!best || d < best.d)) best = { d, id: s.userData.id };
+    }
+    if (best) return select(best.id);
+  }
   // otherwise: a GLB mesh whose node (or an ancestor) is named after an object id
   for (const h of ray.intersectObjects(scene.children, true)) {
     for (let n = h.object; n; n = n.parent) if (byId[n.name]) return select(n.name);
@@ -138,7 +149,11 @@ function resize() {
   const r = $('stage').getBoundingClientRect();
   renderer.setSize(r.width, r.height); cam.aspect = r.width / r.height; cam.updateProjectionMatrix();
 }
-addEventListener('resize', () => { resize(); map.invalidateSize(); });
+new ResizeObserver(() => {  // also when the panel under the map grows or shrinks (phone)
+  resize(); map.invalidateSize({ pan: false });
+  if (selected && matchMedia('(max-width: 700px), (max-height: 500px)').matches) map.panTo([byId[selected].lat, byId[selected].lon], { animate: false });
+}).observe($('stage'));
+if (TOUCH) $('three-hint').textContent = 'Drag to turn · two fingers to move or zoom · tap a marker';
 (function loop() { requestAnimationFrame(loop); if (!three.hidden) { ctl.update(); renderer.render(scene, cam); } })();
 $('cam-top').onclick = camTop; $('cam-persp').onclick = camPersp;
 
@@ -182,7 +197,7 @@ function fact(k, v) { return v === null || v === undefined || v === '' ? '' : `<
 function select(id) {
   const o = byId[id]; if (!o) return;
   selected = id;
-  $('list-view').hidden = true; $('detail').hidden = false;
+  $('list-view').hidden = true; $('detail').hidden = false; $('panel').scrollTop = 0;
   $('d-id').textContent = o.id;
   const b = $('d-status'); b.textContent = o.status; b.className = 'badge ' + o.status;
   $('d-facts').innerHTML = [

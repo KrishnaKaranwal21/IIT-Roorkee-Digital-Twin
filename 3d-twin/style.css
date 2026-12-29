@@ -13,3 +13,8 @@ button{width:100%;margin-top:8px;padding:12px;border:0;border-radius:10px;backgr
 #view { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); opacity: 0; pointer-events: none; }
 #view.show { animation: view 1.6s; }
 @keyframes view { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+/* phones (touch.css has what both walks share) */
+.touch #where { top: var(--t); left: var(--l); max-width: calc(100vw - 140px); font-size: 13px; }
+.touch #map { top: var(--t); right: var(--r); width: 104px; height: 104px; pointer-events: auto; }
+.touch #view { top: calc(var(--t) + 120px); }
+.touch #photo { left: var(--l); top: var(--t); }

@@ -15,8 +15,8 @@ o=vec4((a*exp(f.z*u*hB)*wa+b*exp(-f.z*(1.-u)*hA)*wb)/max(wa+wb,1e-6),1.);}`;
 // a download that breaks off is tried again
 async function get(url) { for (let n = 0; ; n++) { try { const r = await fetch(url); if (!r.ok) throw new Error(r.status + ' ' + url); return r; } catch (e) { if (n > 3) throw e; await new Promise(f => setTimeout(f, 400 * 2 ** n)); } } }
 export class Photo3D {
-  constructor(renderer, index, pairs, { keep = 7 } = {}) {
-    Object.assign(this, { renderer, keep, busy: 0, seg: 0, u: 0 });
+  constructor(renderer, index, pairs, { keep = 7, width = 0, most = 2 } = {}) {      // width: load the pictures smaller (a phone has not the memory for 8192 x 4096)
+    Object.assign(this, { renderer, keep, width, most, busy: 0, seg: 0, u: 0 });
     const all = Object.fromEntries(Object.entries(index).map(([id, s]) => [id, { id, c: new THREE.Vector3(...s.pos), R: new THREE.Matrix3().set(...s.R), state: 0, born: 0 }]));
     this.pairs = pairs.map(p => ({ id: `${p.a}__${p.b}`, a: all[p.a], b: all[p.b], M: new THREE.Vector3(...p.m), state: 0 })); this.shots = [this.pairs[0].a, ...this.pairs.map(p => p.b)];      // in walking order
     const g = new THREE.BufferGeometry(), ix = new Uint32Array(W * (H - 1) * 6); let k = 0; for (let j = 0; j < H - 1; j++) for (let i = 0; i < W; i++) { const a = j * (W + 1) + i, c = a + W + 1; ix[k++] = a; ix[k++] = c; ix[k++] = a + 1; ix[k++] = a + 1; ix[k++] = c; ix[k++] = c + 1; }
@@ -28,7 +28,7 @@ export class Photo3D {
   async load(s) {
     s.state = 1; this.busy++;
     try {
-      const j = await createImageBitmap(await (await get(`assets/p3d/${s.id}.jpg`)).blob(), { colorSpaceConversion: 'none' });
+      const j = await createImageBitmap(await (await get(`assets/p3d/${s.id}.jpg`)).blob(), { colorSpaceConversion: 'none', ...(this.width && { resizeWidth: this.width, resizeHeight: this.width / 2, resizeQuality: 'high' }) });
       const t = new THREE.DataTexture(null, j.width, j.height); t.source.dataReady = false; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; this.renderer.initTexture(t); await this.upload(t, j); s.t = t; s.state = 2; s.born = performance.now();
     } catch (e) { console.error(s.id, e); s.state = 3; setTimeout(() => { s.state = 0; }, 8000); } this.busy--;
   }
@@ -44,7 +44,7 @@ export class Photo3D {
   drop(s) { s.t.dispose(); s.t = null; s.state = 0; }
   find(p) {                   // the stretch between two photos where p is, and how far along it
     let best = null; this.pairs.forEach((q, i) => { const a = q.a.c, b = q.b.c, dx = b.x - a.x, dz = b.z - a.z, u = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz))), d = Math.hypot(a.x + dx * u - p.x, a.z + dz * u - p.z); if (!best || d < best.d - 1e-6) best = { d, i, u }; }); return best; }
-  want(p) { const f = this.find(p), at = f.i + f.u; this.shots.forEach((s, i) => s.d = Math.abs(i - at)); const n = [...this.shots].sort((a, b) => a.d - b.d).slice(0, this.keep); for (const s of n) if (!s.state && this.busy < 2) this.load(s);
+  want(p) { const f = this.find(p), at = f.i + f.u; this.shots.forEach((s, i) => s.d = Math.abs(i - at)); const n = [...this.shots].sort((a, b) => a.d - b.d).slice(0, this.keep); for (const s of n) if (!s.state && this.busy < this.most) this.load(s);
     this.pairs.forEach((q, i) => { if (!q.state && Math.abs(i + .5 - at) < 3.6) this.loadPair(q); }); const have = this.shots.filter(s => s.state === 2); if (have.length > this.keep + 2) { have.sort((a, b) => b.d - a.d); this.drop(have[0]); } }
   ready(p) { const f = this.find(p), q = this.pairs[f.i]; return q.state >= 2 && q.a.state >= 2 && q.b.state >= 2; }
   render(cam) {

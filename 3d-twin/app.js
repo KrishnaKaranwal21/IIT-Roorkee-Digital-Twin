@@ -3,14 +3,15 @@ import * as THREE from 'three';
 import { Photo3D } from './photo3d.js';
 const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const S = await (await fetch('assets/scene.json', { cache: 'no-store' })).json(); if (S.objects_sharp) S.objects = S.objects_sharp; if (S.cameras_sharp) S.cameras = S.cameras_sharp;      // positions after sharp/junction.py
+const TOUCH = document.documentElement.classList.contains('touch'), fov0 = () => innerWidth < innerHeight ? 80 : 65;      // phone or tablet (touch.js); a wider view when held upright
 const renderer = new THREE.WebGLRenderer({ antialias: false });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight); $('game').append(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.5 : 2)); renderer.setSize(innerWidth, innerHeight); $('game').append(renderer.domElement);
 const scene = new THREE.Scene(); renderer.setClearColor(0xc4d2dd);
-const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, .05, 1500);
+const camera = new THREE.PerspectiveCamera(fov0(), innerWidth / innerHeight, .05, 1500);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x888877, 2.6)); const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.position.set(-3, 8, 2); scene.add(sun);
 
 // ---- the photorealistic scene
-const world = new Photo3D(renderer, ...await Promise.all(['p3d', 'morph'].map(async n => (await fetch(`assets/${n}/index.json`, { cache: 'no-store' })).json())));
+const world = new Photo3D(renderer, ...await Promise.all(['p3d', 'morph'].map(async n => (await fetch(`assets/${n}/index.json`, { cache: 'no-store' })).json())), TOUCH ? { keep: 4, width: 4096, most: 1 } : {});
 
 // ---- ground follows the real camera heights
 const cams = S.cameras;
@@ -86,7 +87,7 @@ el.addEventListener('pointermove', e => { mouse = [e.clientX, e.clientY]; if (!d
   skyGo = null; if (photo) { look.y += -dx * .0035; look.p = clamp(look.p + dy * .0035, -1.4, 1.4); } else { cam.yaw -= dx * .005; cam.pitch = clamp(cam.pitch + dy * .004, -1.5, 1.2); } });
 el.addEventListener('pointerleave', () => { mouse = null; $('tip').hidden = true; });
 el.addEventListener('wheel', e => { e.preventDefault(); if (photo) camera.fov = clamp(camera.fov + e.deltaY * .04, 30, 95), camera.updateProjectionMatrix(); else cam.d = clamp(cam.d * (1 + e.deltaY * .001), 1.4, 5); }, { passive: false });
-addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; if (!photo) camera.fov = fov0(); camera.updateProjectionMatrix(); });
 
 // ---- original 360° photo, in its true position and direction
 const pScene = new THREE.Scene(), look = { y: 0, p: 0 };
@@ -94,7 +95,7 @@ const pMat = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { m: { v
   fragmentShader: 'uniform sampler2D m;uniform float h;varying vec3 d;void main(){vec3 n=normalize(d);float u=fract(.5+(atan(n.x,-n.z)-h)/6.2831853);gl_FragColor=textureLod(m,vec2(u,.5+asin(n.y)/3.1415927),0.);}' });
 pScene.add(new THREE.Mesh(new THREE.SphereGeometry(20, 64, 32), pMat));
 function enter(c) { new THREE.TextureLoader().load(c.pano, t => { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; pMat.uniforms.m.value = t; pMat.uniforms.h.value = c.heading * Math.PI / 180; look.y = cam.yaw + (front ? Math.PI : 0); look.p = 0; photo = c; $('pt').textContent = 'Real photo ' + c.id; $('photo').hidden = false; $('hud').hidden = true; $('tip').hidden = true; }); }
-function leave() { photo = null; cam.yaw = look.y - (front ? Math.PI : 0); camera.fov = 65; camera.updateProjectionMatrix(); $('photo').hidden = true; $('hud').hidden = false; }
+function leave() { photo = null; cam.yaw = look.y - (front ? Math.PI : 0); camera.fov = fov0(); camera.updateProjectionMatrix(); $('photo').hidden = true; $('hud').hidden = false; }
 
 // ---- 1 2 3: go to the start of a road
 async function jump(id) { const n = s => +s.id.match(/_R(\d+)/)[1], q = world.shots.filter(s => s.id.startsWith(id + '_')).sort((a, b) => n(a) - n(b)), a = q[1]?.c, b = q[2]?.c; if (!b) return; running = false; $('prompt').hidden = false; $('prompt').textContent = 'Loading …';
@@ -192,7 +193,7 @@ const tick = now => {
     const to = still ? clamp(near, -m, m) : 0; if (!still || rail.stop === null) rail.stop = to; rail.go += clamp(rail.stop - rail.go, -9, 9) * (1 - Math.exp(-dt * (still ? 1.8 : 3))); camera.position.x += q.ax * rail.go; camera.position.z += q.az * rail.go; if (!still) rail.stop = null; }
   moveMan(dt, go);
   near = null; let nd = 2.2; for (const c of cams) { const d = Math.hypot(c.x - P.x, c.z - P.z); if (d < nd) { nd = d; near = c; } }
-  $('prompt').hidden = !near; if (near) $('prompt').textContent = `E: original 360° photo ${near.id}`;
+  $('prompt').hidden = !near; if (near) $('prompt').textContent = `${document.documentElement.classList.contains('touch') ? 'Tap' : 'E'}: original 360° photo ${near.id}`;
   const w = roadAt(P.x, P.z); $('where').innerHTML = w ? `${w.r.label} <span>· ${w.q.s.toFixed(0)} m from ${w.r.from} · ${w.q.off > 0 ? 'left' : 'right'} ${w.k.replace('_', ' ')}</span>` : '<span>Beside the road</span>';
   if (now - lastPick > 200) { lastPick = now; world.want(P); }
   showMarks(dt); hover(); drawMap(); world.render(camera); renderer.render(scene, camera);
