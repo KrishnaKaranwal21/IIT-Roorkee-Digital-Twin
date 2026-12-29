@@ -1,6 +1,6 @@
 // Real 3D twin: the aligned 360° photos on their own 3D shape (photo3d.js) + surveyed data. x east, y up, z -north (metres).
 import * as THREE from 'three';
-import { Photo3D } from './photo3d.js';
+import { Photo3D } from './photo3d.js?v=3';
 const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const S = await (await fetch('assets/scene.json', { cache: 'no-store' })).json(); if (S.objects_sharp) S.objects = S.objects_sharp; if (S.cameras_sharp) S.cameras = S.cameras_sharp;      // positions after sharp/junction.py
 const TOUCH = document.documentElement.classList.contains('touch'), fov0 = () => innerWidth < innerHeight ? 80 : 65;      // phone or tablet (touch.js); a wider view when held upright

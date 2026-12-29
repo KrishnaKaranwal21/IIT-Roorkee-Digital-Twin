@@ -97,3 +97,10 @@ aside h2 { font-size: 16px; margin: 0; }
   main, main:has(#detail:not([hidden])) { grid-template-columns: minmax(0, 1fr) 44%; grid-template-rows: minmax(0, 1fr); }
   aside { border-top: 0; border-left: 1px solid var(--line); } #pano-wrap { height: 190px; }
 }
+#full, #pano-big { width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); padding: 0; cursor: pointer; }
+#full { flex: none; } #pano-big { position: absolute; right: 10px; top: 10px; z-index: 5; }
+#full svg, #pano-big svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#full[aria-pressed=true], #pano-big[aria-pressed=true] { background: var(--ink); color: #fff; }
+#pano-wrap.big { position: fixed; inset: 0; height: auto; z-index: 3000; }
+#pano-wrap.big #pano-big { top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }
+#full-note { position: fixed; z-index: 4000; left: 50%; bottom: 40px; transform: translateX(-50%); width: min(340px, calc(100vw - 32px)); background: #fff; border-radius: 12px; padding: 12px 14px; box-shadow: 0 6px 24px #0006; }

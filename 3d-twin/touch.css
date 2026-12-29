@@ -23,3 +23,8 @@
   .touch #tip { right: auto; width: 340px; top: calc(var(--t) + 46px) !important; max-height: calc(100vh - 70px); max-height: calc(100dvh - 70px); z-index: 21; }
 }
 @media (max-width: 350px) { #stick { width: 100px; height: 100px; left: var(--l); } }
+.touch .full { position: fixed; pointer-events: auto; width: 48px; min-width: 48px; height: 48px; margin: 0; padding: 0; display: grid; place-items: center; border: 1px solid #ffffff44; border-radius: 12px; background: #0e1520c4; color: #fff; touch-action: manipulation; }
+.touch .full svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.touch #pad .full { position: fixed; top: var(--t); right: calc(var(--r) + 112px); min-width: 48px; padding: 0; }
+.touch #photo .full { right: var(--r); bottom: calc(var(--b) + 12px); }
+#full-note { position: fixed; z-index: 40; left: 50%; top: calc(var(--t, 10px) + 116px); transform: translateX(-50%); width: min(340px, calc(100vw - 32px)); background: #fff; color: #1c1f24; border-radius: 12px; padding: 12px 14px; font-size: 14px; box-shadow: 0 6px 24px #0008; }

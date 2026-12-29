@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Sheet 8 Walk</title>
-<link rel="stylesheet" href="touch.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="touch.css?v=3">
+<link rel="stylesheet" href="style.css?v=3">
 <script type="importmap">
 {"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
              "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
@@ -22,6 +23,7 @@
   <div id="keys" class="k-only">WASD move · Shift run · Space jump · drag to look · scroll zoom · E photo · M map · H help</div>
   <div id="attrib"></div>
   <div id="pad">
+    <button class="full t-only" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
     <div id="stick" aria-label="Walk"><i></i></div>
     <div id="acts"><button data-key="Space">Jump</button><button data-hold="ShiftLeft" aria-pressed="false">Run</button></div>
   </div>
@@ -38,8 +40,11 @@
     <div class="ph-keys k-only">Drag or arrow keys to look · scroll to zoom · <b>Esc</b> or <b>E</b> to walk again</div>
   </div>
   <button class="close t-only" data-key="Escape">Walk again</button>
+  <button class="full t-only" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
   <div id="ph-loading">Loading the real 360° photo…</div>
 </div>
+
+<div id="full-note" role="status" hidden>On an iPhone: tap <b>Share</b>, then <b>Add to Home Screen</b>. Opened from there, this page fills the whole screen.</div>
 
 <div id="start">
   <div class="card">
@@ -63,7 +68,7 @@
     <button id="go" disabled>Loading…</button>
   </div>
 </div>
-<script type="module" src="touch.js"></script>
-<script type="module" src="game.js"></script>
+<script type="module" src="touch.js?v=3"></script>
+<script type="module" src="game.js?v=3"></script>
 </body>
 </html>

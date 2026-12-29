@@ -3,7 +3,7 @@
 const root = document.documentElement, canvas = () => document.querySelector('#game canvas');
 const key = (type, code) => document.body.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true, cancelable: true }));
 const on = () => root.classList.add('touch');
-if (matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && Math.min(innerWidth, innerHeight) < 600)) on();
+if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && Math.min(innerWidth, innerHeight) < 600)) on();
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch') on(); }, true);      // a laptop with a touch screen: from the first touch
 
 // ---- joystick
@@ -49,3 +49,12 @@ for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, e =
   if (t === 'pointercancel') { send(new PointerEvent('pointerup', { pointerId: e.pointerId })); return; }
   const p = tap; tap = null; if (p && performance.now() - p.t < 350) setTimeout(() => send(new PointerEvent('pointermove', { clientX: p.x, clientY: p.y })), 0);
 }, true);
+
+// ---- full screen. An iPhone does not let a page do this; opened from the Home Screen the page has no browser bars, so the button says how
+const alone = navigator.standalone || matchMedia('(display-mode: standalone)').matches, isFull = () => document.fullscreenElement || document.webkitFullscreenElement;
+const goFull = root.requestFullscreen || root.webkitRequestFullscreen, note = document.getElementById('full-note'); let noteOff = 0;
+function sayHow() { note.hidden = false; clearTimeout(noteOff); noteOff = setTimeout(() => { note.hidden = true; }, 7000); }
+for (const b of document.querySelectorAll('.full')) { b.hidden = !!alone; b.addEventListener('click', async () => {
+  try { if (isFull()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else if (goFull) await goFull.call(root, { navigationUI: 'hide' }); else sayHow(); } catch { sayHow(); } }); }
+for (const t of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(t, () => { for (const b of document.querySelectorAll('.full')) { b.setAttribute('aria-pressed', !!isFull()); b.setAttribute('aria-label', isFull() ? 'Leave full screen' : 'Full screen'); } });
+note.addEventListener('click', () => { note.hidden = true; });

@@ -16,7 +16,7 @@ for (const s of ['measured', 'mismatch']) if (!D.objects.some(o => o.status === 
 const byId = Object.fromEntries(ALL.map(o => [o.id, o]));
 const filters = { lamp: true, tree: true, road_view: true, excluded: true };
 let selected = null;
-const TOUCH = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && Math.min(innerWidth, innerHeight) < 600);
+const TOUCH = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && Math.min(innerWidth, innerHeight) < 600);
 
 const visible = o => filters[o.type] && (o.status !== 'excluded' || filters.excluded);
 const fill = o => o.status === 'excluded' ? COL.excluded : COL[o.type];
@@ -190,7 +190,20 @@ $('search').oninput = renderList;
 $('back').onclick = () => { selected = null; $('detail').hidden = true; $('list-view').hidden = false; destroyPano(); refreshMap(); refresh3D(); };
 
 let pano = null;
-function destroyPano() { if (pano) { try { pano.destroy(); } catch (e) {} pano = null; } $('pano').innerHTML = ''; }
+// phone: the photo on the whole page (works on every phone), and the page on the whole screen (not on an iPhone: there the button says how)
+function bigPano(v) { $('pano-wrap').classList.toggle('big', v); $('pano-big').setAttribute('aria-pressed', String(v)); if (pano) pano.resize(); }
+$('pano-big').onclick = () => bigPano(!$('pano-wrap').classList.contains('big'));
+{
+  const root = document.documentElement, go = root.requestFullscreen || root.webkitRequestFullscreen, isFull = () => document.fullscreenElement || document.webkitFullscreenElement;
+  let off = 0; const how = () => { $('full-note').hidden = false; clearTimeout(off); off = setTimeout(() => { $('full-note').hidden = true; }, 7000); };
+  $('full').hidden = !TOUCH || !!navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  $('full').onclick = async () => {
+    try { if (isFull()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else if (go) await go.call(root, { navigationUI: 'hide' }); else how(); } catch { how(); }
+  };
+  for (const t of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(t, () => { $('full').setAttribute('aria-pressed', String(!!isFull())); $('full').setAttribute('aria-label', isFull() ? 'Leave full screen' : 'Full screen'); });
+  $('full-note').onclick = () => { $('full-note').hidden = true; };
+}
+function destroyPano() { bigPano(false); if (pano) { try { pano.destroy(); } catch (e) {} pano = null; } $('pano').innerHTML = ''; }
 
 function fact(k, v) { return v === null || v === undefined || v === '' ? '' : `<tr><td>${k}</td><td>${v}</td></tr>`; }
 
@@ -223,7 +236,7 @@ function select(id) {
 
   destroyPano();
   const hasPano = !!o.pano_cache_path;
-  $('pano-empty').hidden = hasPano; $('pano-orig').hidden = !o.pano_path;
+  $('pano-empty').hidden = hasPano; $('pano-big').hidden = !TOUCH || !hasPano; $('pano-orig').hidden = !o.pano_path;
   if (hasPano) {
     $('pano-orig').href = ROOT + o.pano_path;
     const aimed = o.initial_yaw !== null && o.initial_yaw !== undefined;
@@ -234,7 +247,7 @@ function select(id) {
       : 'Opened at the same view as the identity photo (stage 4 match).';
     pano = pannellum.viewer('pano', {
       type: 'equirectangular', panorama: ROOT + o.pano_cache_path, autoLoad: true,
-      yaw: o.initial_yaw ?? 0, pitch: o.initial_pitch ?? (o.type === 'lamp' ? 8 : o.type === 'tree' ? 5 : 0), hfov: 100, showZoomCtrl: true, showFullscreenCtrl: true,
+      yaw: o.initial_yaw ?? 0, pitch: o.initial_pitch ?? (o.type === 'lamp' ? 8 : o.type === 'tree' ? 5 : 0), hfov: 100, showZoomCtrl: true, showFullscreenCtrl: !TOUCH,
     });
     window.__pano = pano;
   } else { $('pano-hint').textContent = ''; }

@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Sheet 8 digital twin</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
 <script type="importmap">
@@ -21,6 +22,7 @@
     <button id="tab-map" class="on" role="tab" aria-selected="true">Map (top-down)</button>
     <button id="tab-3d" role="tab" aria-selected="false">3D</button>
   </div>
+  <button id="full" type="button" aria-label="Full screen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
   <div class="filters" aria-label="Show">
     <label><input type="checkbox" data-f="lamp" checked><i class="dot lamp"></i>Lamps</label>
     <label><input type="checkbox" data-f="tree" checked><i class="dot tree"></i>Trees</label>
@@ -59,6 +61,7 @@
       </div>
       <div id="pano-wrap">
         <div id="pano"></div>
+        <button id="pano-big" type="button" aria-label="Photo on the whole screen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
         <div id="pano-empty" hidden>No panorama for this object.</div>
       </div>
       <div class="pano-actions">
@@ -71,6 +74,7 @@
     </section>
   </aside>
 </main>
-<script type="module" src="app.js"></script>
+<div id="full-note" role="status" hidden>On an iPhone: tap <b>Share</b>, then <b>Add to Home Screen</b>. Opened from there, this page fills the whole screen.</div>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>
