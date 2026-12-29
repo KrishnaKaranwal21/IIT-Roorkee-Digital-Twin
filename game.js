@@ -335,7 +335,7 @@ function roadTip(rid, p, name) {
     ${row('Street lamps', `${lamps.length} (${[...new Set(lamps.map(o => o.side))].join('/')} side), poles ${lamps.map(o => o.pole_no).join(', ')}`)}
     ${row('Verified lamps', ver.length ? ver.join(', ') : 'none (pole numbers not read)')}
     ${row('Position measured from photos', [...lamps, ...trees].filter(o => /measured/.test(o.position_source || '')).map(o => o.serial).join(', '))}
-    ${row('Trees', `${trees.filter(o => o.status !== 'excluded').length} roadside` + (trees.some(o => o.status === 'excluded') ? `, ${trees.filter(o => o.status === 'excluded').map(o => o.serial).join(', ')} excluded` : '') + `; verified ${trees.filter(o => o.status === 'verified').map(o => o.serial).join(', ') || 'none'}`)}
+    ${row('Trees', `${trees.filter(o => o.status !== 'excluded').length} roadside` + (trees.some(o => o.status === 'excluded') ? `, ${trees.filter(o => o.status === 'excluded').length} more behind walls or fences (not counted)` : '') + `; verified ${trees.filter(o => o.status === 'verified').map(o => o.serial).join(', ') || 'none'}`)}
     ${row('Real 360° photos', `${photos} along this road (glowing rings)`)}
   </table>`;
 }
@@ -353,7 +353,7 @@ function objTip(o) {
     ${row('Model height', o.height_est ? `${o.height_est} m (default, not measured)` : '')}
     ${row('Roadside', o.exclusion_reason || o.roadside_reason)}
   </table>${o.thumb ? `<img src="${o.thumb}" alt="">` : ''}
-  ${o.photo_view ? `<div class="hint">Seen in 360° photo ${o.photo_view}: the ring ${o.photo_view.replace('_', '-VIEW-')} on the road</div>` : spot ? '<div class="hint">Its real 360° photo is at the glowing ring nearby: walk there and press E</div>' : ''}`;
+  ${o.photo_view ? `<div class="hint">Seen in 360° photo ${o.photo_view}: the ring ${W.spots.find(s => s.pano === o.pano)?.id || o.photo_view.replace('_', '-VIEW-')}</div>` : spot ? '<div class="hint">Its real 360° photo is at the glowing ring nearby: walk there and press E</div>' : ''}`;
 }
 function buildingTip(b) {
   const r = ROAD[b.nearest_road];

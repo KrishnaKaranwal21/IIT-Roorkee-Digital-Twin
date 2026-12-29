@@ -4,7 +4,7 @@
 
 **Survey map and 3D viewer:** https://krishnakaranwal21.github.io/IIT-Roorkee-Digital-Twin/viewer/
 
-A third-person walk-around of the surveyed roads around the Electrical Engineering Department (R02-a, R03-c, R03-d, R10-a, R13-a). Lamp, tree and photo positions on R02-a, R10-a and R13-a come from the week-4 photos (every ~5 m). R03-d is placed from the pole survey and the marked map only, so its lamps and trees are unverified.
+A third-person walk-around of the surveyed roads around the Electrical Engineering Department (R02-a, R03-c, R03-d, R10-a, R13-a). Lamp, tree and photo positions on R02-a, R10-a and R13-a come from the week-4 photos (every ~5 m). On R03-d the lamps come from the pole survey only and the trees are roughly placed from photos, so all are unverified. The tree numbers are the final ones (78 street trees, 31 more behind walls that are not counted), the same as in the 3D twin.
 
 ## Start
 ```bash

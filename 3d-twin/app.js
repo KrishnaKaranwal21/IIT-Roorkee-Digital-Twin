@@ -49,7 +49,7 @@ function tag(text, color) { const c = document.createElement('canvas'); c.width 
 const tags = [];
 for (const o of S.objects) {
   const y = ground(o.x, o.z), lamp = o.type === 'lamp';
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tag(lamp ? `${o.serial} · ${o.pole_no}` : `${o.serial} tree`, lamp ? '#f5c400' : '#2fbf5a'), depthTest: false, transparent: true }));
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tag(lamp ? `${o.serial} · ${o.pole_no}` : `${o.road_id} ${o.serial}`, lamp ? '#f5c400' : o.behind ? '#9aa4b0' : '#2fbf5a'), depthTest: false, transparent: true }));
   s.position.set(o.x, y + (lamp ? 3.4 : 2.6), o.z); s.scale.set(1.25, .35, 1); s.renderOrder = 20; s.userData.o = o; scene.add(s); picks.push(s); tags.push(s);
   const hit = new THREE.Mesh(new THREE.CylinderGeometry(lamp ? .25 : .45, lamp ? .25 : .45, lamp ? 7 : 4, 8), new THREE.MeshBasicMaterial({ visible: false }));
   hit.position.set(o.x, y + (lamp ? 3.5 : 2), o.z); hit.userData.o = o; scene.add(hit); picks.push(hit); s.userData.hit = hit; s.material.opacity = 0; s.visible = hit.visible = false;
@@ -57,18 +57,18 @@ for (const o of S.objects) {
 // a mark shows only where the photo you are at really shows the thing, not through buildings or trees (sharp/marks.py)
 const seenFrom = S.seen && Object.fromEntries(Object.entries(S.seen).map(([i, l]) => [i, new Set(l)]));
 function showMarks(dt) { const f = world.find(camera.position), q = world.pairs[f.i], at = (f.u < .5 ? q.a : q.b).id;
-  for (const t of tags) { const see = !seenFrom || !!seenFrom[t.userData.o.id]?.has(at), m = t.material; m.opacity = clamp(m.opacity + (see && labels ? dt : -dt) * 4, 0, 1); t.visible = m.opacity > .01; t.userData.hit.visible = see; } }
+  for (const t of tags) { const far = Math.max(1, t.position.distanceTo(camera.position) / 11); t.scale.set(1.25 * far, .35 * far, 1); const see = !seenFrom || !!seenFrom[t.userData.o.id]?.has(at), m = t.material; m.opacity = clamp(m.opacity + (see && labels ? dt : -dt) * 4, 0, 1); t.visible = m.opacity > .01; t.userData.hit.visible = see; } }
 // ---- roads (analytic)
 function along(r, x, z) { const [a, b] = [r.pts[0], r.pts.at(-1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / L, tz = (b[1] - a[1]) / L, s = (x - a[0]) * tx + (z - a[1]) * tz; return { s, off: (x - a[0]) * tz - (z - a[1]) * tx, L }; }   // off > 0: walker's left
 const band = (r, off) => r.bands.find(b => off <= b.left_m && off >= b.right_m)?.kind;
 function roadAt(x, z) { let best = null; for (const r of S.roads) { const q = along(r, x, z), k = band(r, q.off); if (k && q.s > -4 && q.s < q.L + 4 && (!best || Math.abs(q.off) < Math.abs(best.q.off))) best = { r, q, k }; } return best; }
 const row = (k, v) => v == null || v === '' ? '' : `<tr><td>${k}</td><td>${v}</td></tr>`;
 function roadTip({ r, q, k }) {
-  const os = S.objects.filter(o => o.road_id === r.id), l = os.filter(o => o.type === 'lamp'), t = os.filter(o => o.type === 'tree');
+  const os = S.objects.filter(o => o.road_id === r.id), l = os.filter(o => o.type === 'lamp'), t = os.filter(o => o.type === 'tree' && !o.behind);
   const side = s => [...r.unbuilt.filter(u => u.side === s).map(u => `${u.kind.replace('_', ' ')} ${u.width_m} m`), ...r.built.filter(b => b.side === s).map(b => `building at ${b.offset_m} m`)].join(', ') || 'not in survey';
-  return `<h3>${r.label} (${r.id})</h3><p>Road</p><table>${row('Pointing at', `${k.replace('_', ' ')}, ${q.s.toFixed(1)} m from ${r.from}, ${Math.abs(q.off).toFixed(1)} m ${q.off > 0 ? 'left' : 'right'} of centre`)}${row('Runs', `${r.from} → ${r.to}, ${r.length_m.toFixed(1)} m`)}${row('Cross-section', r.bands.map(b => `${b.width_m} m ${b.kind.replace('_', ' ')}`).join(' · '))}${row('Left side', side('L'))}${row('Right side', side('R'))}${row('Lamps', l.map(o => `${o.serial} ${o.pole_no}`).join(', '))}${row('Trees', t.map(o => o.serial).join(', '))}${row('Photos', cams.filter(c => c.id.startsWith(r.id)).length + ' aligned 360° photos')}</table>`;
+  return `<h3>${r.label} (${r.id})</h3><p>Road</p><table>${row('Pointing at', `${k.replace('_', ' ')}, ${q.s.toFixed(1)} m from ${r.from}, ${Math.abs(q.off).toFixed(1)} m ${q.off > 0 ? 'left' : 'right'} of centre`)}${row('Runs', `${r.from} → ${r.to}, ${r.length_m.toFixed(1)} m`)}${row('Cross-section', r.bands.map(b => `${b.width_m} m ${b.kind.replace('_', ' ')}`).join(' · '))}${row('Left side', side('L'))}${row('Right side', side('R'))}${row('Lamps', l.map(o => `${o.serial} ${o.pole_no}`).join(', '))}${row('Trees', t.length ? `${t.length} (T1 to T${t.length}, counted from ${r.from})` : '')}${row('Photos', cams.filter(c => c.id.startsWith(r.id)).length + ' aligned 360° photos')}</table>`;
 }
-function objTip(o) { return `<h3>${o.id}</h3><p>${o.type === 'lamp' ? 'Street lamp' : 'Tree'} on ${o.road_id}</p><table>${row('Pole number', o.pole_no)}${row('Position', `${o.along_m.toFixed(1)} m along, ${o.side === 'L' ? 'left' : 'right'}, ${Math.abs(o.lateral_m).toFixed(1)} m from centre`)}${row('Position from', o.source)}${row('Survey said', o.survey_along != null ? `${o.survey_along.toFixed(1)} m along` : '')}</table>${o.thumb ? `<img src="${o.thumb}">` : ''}`; }
+function objTip(o) { return `<h3>${o.id}</h3><p>${o.type === 'lamp' ? 'Street lamp' : o.behind ? 'Tree behind a wall or fence (not counted)' : 'Street tree'} on ${o.road_id}</p><table>${row('Pole number', o.pole_no)}${row('Position', `${o.along_m.toFixed(1)} m along, ${o.side === 'L' ? 'left' : 'right'}, ${Math.abs(o.lateral_m).toFixed(1)} m from centre`)}${row('Position from', o.source)}${row('Survey said', o.survey_along != null ? `${o.survey_along.toFixed(1)} m along` : '')}</table>${o.thumb ? `<img src="${o.thumb}">` : ''}`; }
 
 // ---- V: from behind, from the front, through his eyes
 let view = 0, front = false;
@@ -117,7 +117,7 @@ const g = $('map').getContext('2d');
 function drawMap() { const s = scaleMap, X = x => 110 + (x - P.x) * s, Z = z => 110 + (z - P.z) * s; g.clearRect(0, 0, 220, 220);
   for (const r of S.roads) { g.strokeStyle = '#4a5160'; g.lineWidth = r.width_m * s; g.beginPath(); r.pts.forEach(([x, z], i) => i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z))); g.stroke(); }
   g.fillStyle = '#31e1f5'; for (const c of cams) g.fillRect(X(c.x) - 1, Z(c.z) - 1, 2, 2);
-  for (const o of S.objects) { g.fillStyle = o.type === 'lamp' ? '#f5c400' : '#2fbf5a'; g.beginPath(); g.arc(X(o.x), Z(o.z), 3, 0, 7); g.fill(); }
+  for (const o of S.objects) { g.fillStyle = o.type === 'lamp' ? '#f5c400' : o.behind ? '#7f8894' : '#2fbf5a'; g.beginPath(); g.arc(X(o.x), Z(o.z), 3, 0, 7); g.fill(); }
   g.fillStyle = '#fff'; g.font = '600 11px sans-serif'; for (const r of S.roads) g.fillText(r.label, X((r.pts[0][0] + r.pts.at(-1)[0]) / 2) + 6, Z((r.pts[0][1] + r.pts.at(-1)[1]) / 2) - 6); g.fillText('N ↑', 8, 16);
   g.save(); g.translate(110, 110); g.rotate(Math.PI - P.h); g.beginPath(); g.moveTo(0, -8); g.lineTo(6, 7); g.lineTo(-6, 7); g.fill(); g.restore(); }
 
